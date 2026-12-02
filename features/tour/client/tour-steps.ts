@@ -152,7 +152,8 @@ const LEADER_STEPS: Record<TourPage, TourStep[]> = {
     {
       target: "vista-dirigente",
       title: "Vista del dirigente",
-      description: "Ves el nombre de cada alabanza en grande. Con \"Ver letras\" cambias a la letra con acordes."
+      description: "Júbilo, adoración y ofrenda con su tono en una sola pantalla; toca una alabanza para ponerla en curso. " +
+        "Con Siguiente pasas a las Peticiones y luego a los Anuncios, cada uno en su pantalla. \"Ver letras\" cambia a la letra."
     },
     {
       target: "pantalla-completa",

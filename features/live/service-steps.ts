@@ -17,11 +17,20 @@ export type StepsContext = {
   guideSteps: GuideStep[]
 }
 
-// Solo los pasos que traen texto: sin anuncios no hay paso de anuncios
-export const guideStepsOf = (service?: { prayerGuide?: string | null; announcements?: string | null } | null): GuideStep[] => [
-  ...(service?.prayerGuide?.trim() ? ["prayer" as const] : []),
-  ...(service?.announcements?.trim() ? ["announcements" as const] : [])
-]
+// Solo los pasos que traen texto: sin anuncios no hay paso de anuncios. Con `always` (vista del
+// dirigente) los dos pasos están siempre, cada uno en su pantalla, aunque vengan vacíos: así el
+// dirigente siempre sabe dónde buscar las peticiones y los anuncios.
+export const guideStepsOf = (
+  service?: { prayerGuide?: string | null; announcements?: string | null } | null,
+  { always = false } = {}
+): GuideStep[] => {
+  const steps: GuideStep[] = [
+    ...(service?.prayerGuide?.trim() ? ["prayer" as const] : []),
+    ...(service?.announcements?.trim() ? ["announcements" as const] : [])
+  ]
+  if (always) return service ? ["prayer", "announcements"] : []
+  return steps
+}
 
 // La guía va al terminar la adoración: antes de la ofrenda o, si no hay ofrenda, al final
 export const guideAfterIndexOf = (songs: { isOffering: boolean }[], hasGuide: boolean) => {

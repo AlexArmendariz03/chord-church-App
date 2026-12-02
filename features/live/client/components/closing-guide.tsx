@@ -22,7 +22,8 @@ type ClosingGuideProps = {
 // Con 4 puntos o más la guía se reparte en dos columnas (en pantallas anchas)
 const COLUMNS_FROM_ITEMS = 4
 
-const GuideLines = ({ lines, numbered }: { lines: GuideLine[]; numbered: boolean }) => {
+// También la usa la vista del dirigente para las peticiones
+export const GuideLines = ({ lines, numbered }: { lines: GuideLine[]; numbered: boolean }) => {
   let itemNumber = 0
   return (
     <div className="closing-guide-lines">
