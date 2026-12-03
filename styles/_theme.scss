@@ -106,10 +106,9 @@
     --guide-note: #fbbf24;
   }
 
-  .leader-slide:not(.is-stage) {
-    --slide-accent: #4ade80;
-
-    &.is-adoracion { --slide-accent: #c4b5fd; }
-    &.is-ofrenda { --slide-accent: #fbbf24; }
+  .leader-board:not(.is-stage) {
+    --board-jubilo: #4ade80;
+    --board-adoracion: #c4b5fd;
+    --board-ofrenda: #fbbf24;
   }
 }

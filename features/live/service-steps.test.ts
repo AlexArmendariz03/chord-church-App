@@ -20,6 +20,13 @@ describe("guideStepsOf", () => {
     expect(guideStepsOf(null)).toEqual([])
     expect(guideStepsOf({ prayerGuide: "", announcements: undefined })).toEqual([])
   })
+
+  it("en la vista del dirigente las peticiones y los anuncios siempre tienen su pantalla, aunque vengan vacíos", () => {
+    expect(guideStepsOf({ prayerGuide: "Por la iglesia", announcements: "Ensayo el sábado" }, { always: true })).toEqual(["prayer", "announcements"])
+    expect(guideStepsOf({ prayerGuide: null, announcements: "Ensayo el sábado" }, { always: true })).toEqual(["prayer", "announcements"])
+    expect(guideStepsOf({ prayerGuide: " ", announcements: null }, { always: true })).toEqual(["prayer", "announcements"])
+    expect(guideStepsOf(null, { always: true })).toEqual([])
+  })
 })
 
 describe("guideAfterIndexOf", () => {

@@ -20,7 +20,8 @@ import { pickCurrentService } from "../../pick-current-service"
 import { formatServiceDate } from "@/shared/utils/dates"
 import { GUIDE_STEP_LABELS, guideStepsOf, upNextOf, type GuideStep } from "../../service-steps"
 import { ClosingGuide } from "./closing-guide"
-import { LeaderSlide } from "./leader-slide"
+import { LeaderBoard } from "./leader-board"
+import { LEADER_SCREEN_LABELS, leaderScreensOf, leaderScreenTo, type LeaderScreen } from "../../leader-board"
 import { LiveNav } from "./live-nav"
 import { LiveSongList } from "./live-song-list"
 import { LiveToolbar } from "./live-toolbar"
@@ -43,7 +44,9 @@ const LiveService = () => {
   const requestedServiceId = useSearchParams().get(SERVICE_QUERY_PARAM)
   const [services, setServices] = useState<ServiceWithSongs[]>([])
   const [loading, setLoading] = useState(true)
-  const [isSongListCollapsed, setIsSongListCollapsed] = useState(false)
+  // La lista de un lado, oculta o no, por vista: la del dirigente ya trae todas las alabanzas y
+  // empieza con la lista oculta para dejarle la pantalla completa (con "Lista" se vuelve a abrir)
+  const [listCollapsed, setListCollapsed] = useState({ leader: true, lyrics: false })
   // Teléfono y tableta: el setlist se abre en un panel desde abajo al tocar el título
   const [isSetlistOpen, setIsSetlistOpen] = useState(false)
   const viewport = useViewportClass()
@@ -65,12 +68,33 @@ const LiveService = () => {
   const currentService = useMemo(() => pickCurrentService(services, requestedServiceId), [services, requestedServiceId])
   const songs = currentService?.songs ?? []
   const isLeaderView = leadsService && !leaderWantsLyrics
-  // The leader's slide is a single page per song
+  const listView = isLeaderView ? "leader" : "lyrics"
+  const isSongListCollapsed = listCollapsed[listView]
+  // La vista del dirigente es una sola página: todas las alabanzas y las peticiones
   const { pageCount, fontSize, autoSize } = isLeaderView ? { ...layout, pageCount: 1 } : layout
   const {
     activeIndex, activeSong, pageIndex, setPageIndex, isGuideOpen, guideStep, guideStepIndex, guideSteps, guideAfterIndex,
-    next, canPrev, canNext, goNext, goPrev, navigate, selectSong, openGuide
-  } = useServiceNavigation(songs, { guideSteps: leadsService ? guideStepsOf(currentService) : NO_GUIDE, pageCount })
+    next, canPrev: canPrevSong, canNext: canNextSong, goNext: goNextSong, goPrev: goPrevSong, navigate: navigateSong, selectSong, openGuide
+  } = useServiceNavigation(songs, { guideSteps: leadsService ? guideStepsOf(currentService, { always: isLeaderView }) : NO_GUIDE, pageCount })
+
+  // El dirigente va de pantalla en pantalla (alabanzas → peticiones → anuncios); la alabanza en curso
+  // la marca tocándola en la lista. Los demás van de alabanza en alabanza como siempre.
+  const leaderScreens = leaderScreensOf(guideSteps)
+  const leaderScreen: LeaderScreen = guideStep ?? "songs"
+  const showLeaderScreen = (screen: LeaderScreen) => {
+    if (screen !== "songs") openGuide(guideSteps.indexOf(screen))
+    else if (activeSong) selectSong(activeSong.id)
+  }
+  const leaderTo = (direction: "prev" | "next") => leaderScreenTo(leaderScreens, leaderScreen, direction)
+  const leaderMove = (direction: "prev" | "next") => {
+    const target = leaderTo(direction)
+    if (target) showLeaderScreen(target)
+  }
+  const navigate = isLeaderView ? leaderMove : navigateSong
+  const goNext = isLeaderView ? () => leaderMove("next") : goNextSong
+  const goPrev = isLeaderView ? () => leaderMove("prev") : goPrevSong
+  const canNext = isLeaderView ? leaderTo("next") !== null : canNextSong
+  const canPrev = isLeaderView ? leaderTo("prev") !== null : canPrevSong
   const { isStageMode, enterStage, exitStage } = useStageMode(navigate)
 
   useWakeLock(Boolean(currentService))
@@ -83,18 +107,20 @@ const LiveService = () => {
   const handleLayout = useCallback((info: LyricsLayoutInfo) => {
     setLayout(info)
     setPageIndex(current => Math.min(current, info.pageCount - 1))
-  }, [setPageIndex])
+  }, [setLayout, setPageIndex])
 
   const toggleLeaderView = () => {
     setLeaderWantsLyrics(isLeaderView)
     setPageIndex(0)
   }
 
-  // Lo que sigue después de lo que se ve, para la vista del dirigente
-  const nextGuideStep = next?.guideStep != null ? guideSteps[next.guideStep] : null
-  const nextLabel = nextGuideStep ? GUIDE_STEP_LABELS[nextGuideStep] : next && songs[next.songIndex]?.song.name
+  // Lo que sigue después de lo que se ve, para el modo escenario
+  const leaderNext = leaderTo("next")
+  const nextGuideStep = isLeaderView
+    ? (leaderNext === "songs" ? null : leaderNext)
+    : next?.guideStep != null ? guideSteps[next.guideStep] : null
   // Abajo de la letra: la página o lo que sigue, en el tono en que cada quien la va a tocar
-  const upNext = upNextOf(
+  const upNext = isLeaderView ? leaderNext && { label: "Sigue:", detail: LEADER_SCREEN_LABELS[leaderNext] } : upNextOf(
     { songIndex: activeIndex, pageIndex, guideStep: guideStepIndex },
     next,
     { songs, pageCount, guideSteps, keyOf: song => transposeKey(song.song.key, transposeBySong[song.id] ?? 0) }
@@ -110,22 +136,24 @@ const LiveService = () => {
     if (activeSong) setTransposeBySong(current => ({ ...current, [activeSong.id]: displaySemitones(value) }))
   }
 
-  const renderPager = (song: NonNullable<typeof activeSong>, variant: "light" | "stage") => guideStep ? (
+  const renderPager = (song: NonNullable<typeof activeSong>, variant: "light" | "stage") => isLeaderView ? (
+    <LeaderBoard
+      songs={songs} activeIndex={activeIndex}
+      // Tres pantallas: las alabanzas, las peticiones y los anuncios
+      screen={leaderScreen}
+      prayers={currentService?.prayerGuide}
+      announcements={currentService?.announcements}
+      variant={variant}
+      sideTaps={sideTaps(variant)}
+      onNavigate={navigate}
+      onSelectSong={selectSong} />
+  ) : guideStep ? (
     <ClosingGuide
       step={guideStep}
       text={guideStep === "prayer" ? currentService?.prayerGuide : currentService?.announcements}
       variant={variant}
       sideTaps={sideTaps(variant)}
       onNavigate={navigate} />
-  ) : isLeaderView ? (
-    <LeaderSlide
-      song={song} number={activeIndex + 1}
-      total={songs.length}
-      variant={variant}
-      sideTaps={sideTaps(variant)}
-      onNavigate={navigate}
-      // Solo en teléfono y tableta: en escritorio la tarjeta se queda como siempre
-      details={isCompact && variant === "light" ? { next: nextLabel ?? "Fin del servicio" } : undefined} />
   ) : (
     <LyricsPager
       lyrics={song.song.lyrics}
@@ -203,7 +231,7 @@ const LiveService = () => {
       }} />
   )
 
-  const titleText = activeSong && (guideStep ? GUIDE_STEP_LABELS[guideStep] : `${activeSong.position}. ${activeSong.song.name}`)
+  const titleText = activeSong && (guideStep ? (isLeaderView ? LEADER_SCREEN_LABELS : GUIDE_STEP_LABELS)[guideStep] : `${activeSong.position}. ${activeSong.song.name}`)
 
   const card = activeSong ? (
     <Card
@@ -221,7 +249,7 @@ const LiveService = () => {
             className="current-service-list-toggle"
             aria-label={isSongListCollapsed ? "Mostrar lista" : "Ocultar lista"}
             icon={isSongListCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => setIsSongListCollapsed(current => !current)}>
+            onClick={() => setListCollapsed(current => ({ ...current, [listView]: !current[listView] }))}>
             {isSongListCollapsed ? "Lista" : "Ocultar"}
           </Button>
           <span className="current-service-song-title-text">{titleText}</span>
@@ -250,7 +278,8 @@ const LiveService = () => {
         pageIndex={pageIndex} pageCount={pageCount}
         canPrev={canPrev} canNext={canNext}
         onPrev={goPrev} onNext={goNext}
-        upNext={isLeaderView && isCompact ? undefined : upNext} />
+        upNext={(isLeaderView && isCompact) || !upNext ? undefined : upNext}
+        screenDots={isLeaderView ? { count: leaderScreens.length, active: leaderScreens.indexOf(leaderScreen) } : undefined} />
     </Card>
   ) : (
     <Empty description="Este servicio no tiene alabanzas" />

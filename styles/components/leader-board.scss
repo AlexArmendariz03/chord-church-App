@@ -1,0 +1,302 @@
+// La vista del dirigente (leader-board.tsx): en una sola pantalla las alabanzas de júbilo, las de
+// adoración, la ofrenda y las peticiones, en la tarjeta de En curso y en el escenario. Los colores
+// salen de propiedades propias para que los temas del escenario (stage.scss) también apliquen.
+
+.leader-board {
+  --board-text: #{$ink-dark};
+  --board-muted: var(--app-text-muted);
+  --board-line: #{$header-border};
+  --board-jubilo: #389e0d;
+  --board-adoracion: #722ed1;
+  --board-ofrenda: #d48806;
+  --board-prayers: #{$accent};
+  --board-song-size: clamp(16px, 1.5vw, 20px);
+
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  // Las columnas dependen del espacio de la vista, no de la pantalla: con o sin la lista a un lado
+  container-type: inline-size;
+  color: var(--board-text);
+  animation: leader-board-in 0.25s ease-out;
+
+  &.is-stage {
+    --board-text: var(--lyrics-text);
+    --board-muted: color-mix(in srgb, var(--lyrics-text) 60%, transparent);
+    --board-line: color-mix(in srgb, var(--lyrics-text) 18%, transparent);
+    --board-prayers: var(--lyrics-chord);
+    // Mezclados con el color de la letra: se leen igual en los temas claros y oscuros del escenario
+    --board-jubilo: color-mix(in srgb, #52c41a 70%, var(--lyrics-text));
+    --board-adoracion: color-mix(in srgb, #9254de 60%, var(--lyrics-text));
+    --board-ofrenda: color-mix(in srgb, #faad14 75%, var(--lyrics-text));
+    // Para leerse desde la plataforma
+    --board-song-size: clamp(18px, 2vw, 30px);
+
+    height: 100%;
+    padding: 72px clamp(16px, 4vw, 56px) 96px;
+  }
+}
+
+// Primera pantalla: todas las alabanzas lado a lado, júbilo, adoración y ofrenda. En el teléfono
+// júbilo y adoración en dos columnas y la ofrenda abajo, a lo ancho.
+.leader-board-sets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+
+  > .is-ofrenda,
+  > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+// Segunda y tercera pantalla: las peticiones o los anuncios, solos y a todo lo ancho
+.leader-board-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  // Una sola sección a todo lo ancho: letra más grande para leerla de lejos
+  --board-song-size: clamp(17px, 1.7vw, 22px);
+}
+
+@container (min-width: 640px) {
+  .leader-board-sets {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 14px;
+
+    > .is-ofrenda,
+    > :only-child {
+      grid-column: auto;
+    }
+  }
+}
+
+// Cada lista con su color: verde júbilo, morado adoración, ámbar ofrenda
+.leader-board-group {
+  --group-accent: var(--board-jubilo);
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--board-line);
+  border-top: 4px solid var(--group-accent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--group-accent) 5%, transparent);
+
+  &.is-adoracion { --group-accent: var(--board-adoracion); }
+  &.is-ofrenda { --group-accent: var(--board-ofrenda); }
+
+  &.leader-board-prayers,
+  &.leader-board-announcements {
+    --group-accent: var(--board-prayers);
+    // Las líneas de oración usan las variables de la guía (guide.scss)
+    --guide-text: var(--board-text);
+    --guide-muted: var(--board-muted);
+    --guide-accent: var(--board-prayers);
+    --guide-item-size: var(--board-song-size);
+  }
+
+  // Los anuncios con el color de la nota de la guía, como en la guía de siempre
+  &.leader-board-announcements {
+    --group-accent: var(--board-ofrenda);
+    --guide-accent: var(--board-ofrenda);
+  }
+}
+
+// Peticiones o anuncios vacíos: la sección se queda y lo dice
+.leader-board-empty {
+  margin: 4px 0 0;
+  color: var(--board-muted);
+  font-size: 15px;
+  font-style: italic;
+}
+
+.leader-board-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px;
+  color: var(--group-accent);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+
+  .is-stage & {
+    font-size: clamp(13px, 1.3vw, 18px);
+  }
+}
+
+.leader-board-count {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--group-accent) 16%, transparent);
+  font-size: 0.9em;
+  letter-spacing: 0;
+}
+
+.leader-board-songs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Una alabanza: número, nombre, "Ahora"/"Sigue" y el tono
+.leader-board-song {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--board-text);
+  font: inherit;
+  font-size: var(--board-song-size);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--group-accent) 9%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--group-accent);
+    outline-offset: 2px;
+  }
+
+  // Las que ya pasaron se apagan, sin desaparecer
+  &.is-done {
+    opacity: 0.45;
+  }
+
+  &.is-current {
+    border-color: var(--group-accent);
+    background: color-mix(in srgb, var(--group-accent) 16%, transparent);
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--group-accent) 22%, transparent);
+  }
+
+  &.is-next {
+    border-color: color-mix(in srgb, var(--group-accent) 40%, transparent);
+    border-style: dashed;
+  }
+}
+
+.leader-board-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--group-accent) 14%, transparent);
+  color: var(--group-accent);
+  font-size: 0.8em;
+  font-weight: 800;
+
+  .is-current & {
+    background: var(--group-accent);
+    color: #fff;
+  }
+}
+
+// El nombre y, debajo, "Ahora" o "Sigue"
+.leader-board-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  overflow-wrap: break-word;
+}
+
+.leader-board-status {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--group-accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  .is-next & {
+    background: transparent;
+    color: var(--group-accent);
+    box-shadow: inset 0 0 0 1px var(--group-accent);
+  }
+}
+
+.leader-board-key {
+  min-width: 2.4em;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--group-accent) 14%, transparent);
+  color: var(--group-accent);
+  font-size: 0.85em;
+  font-weight: 800;
+  text-align: center;
+}
+
+// Teléfono: más compacto para que quepan todas las alabanzas (al final, para ganarle a las reglas de arriba)
+@container (max-width: 639px) {
+  // El contenedor es .leader-board: la variable se cambia en sus hijos
+  .leader-board-sets,
+  .leader-board-guide {
+    --board-song-size: 14px;
+  }
+
+  .leader-board-group {
+    padding: 10px 8px;
+  }
+
+  // Dos columnas angostas: sin el círculo del número (el orden ya se ve en la lista) para que
+  // el nombre y el tono quepan en un renglón y todas las alabanzas en la pantalla
+  .leader-board-song {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    min-height: 44px;
+    padding: 6px;
+  }
+
+  .leader-board-number {
+    display: none;
+  }
+
+  .leader-board-key {
+    min-width: 0;
+    padding: 1px 6px;
+    font-size: 0.8em;
+  }
+}
+
+@keyframes leader-board-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leader-board,
+  .leader-board-song {
+    animation: none;
+    transition: none;
+  }
+}
