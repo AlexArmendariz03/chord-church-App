@@ -1,4 +1,4 @@
-// Página Usuarios: una fila por cuenta, con su rol y "Restablecer contraseña"
+// Página Usuarios: una fila por cuenta, con su rol, "Restablecer contraseña" y "Más" (nombre, desactivar)
 .users-row {
   display: flex;
   flex-wrap: wrap;
@@ -10,6 +10,27 @@
 
   &:last-child {
     border-bottom: none;
+  }
+
+  // Desactivada: se ve apagada, pero sus acciones siguen al alcance para volver a activarla
+  &.is-inactive .users-row-name {
+    opacity: 0.55;
+  }
+}
+
+.users-search {
+  margin-bottom: 8px;
+}
+
+// Nombre arriba y el usuario con el que entra abajo
+.users-row-identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+
+  .users-row-username {
+    font-size: 13px;
   }
 }
 
@@ -110,4 +131,12 @@
   .ant-tabs-nav {
     margin-bottom: 0;
   }
+}
+
+// Cuenta desactivada con la sesión abierta: un aviso al centro con "Cerrar sesión"
+.disabled-account {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px;
 }

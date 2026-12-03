@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import { EditOutlined } from "@ant-design/icons"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { EditOutlined, FullscreenExitOutlined, FullscreenOutlined } from "@ant-design/icons"
 import { Alert, Button, Drawer, Grid, Skeleton, Space, Switch } from "antd"
 import { useRouter } from "next/navigation"
 import { formatSemitones, transposeKey } from "@/shared/lyrics/transpose"
@@ -36,6 +36,9 @@ export const SongPreview = ({ song, onClose }: SongPreviewProps) => {
   )
 }
 
+// A− / A+ al ensayar, como en En curso
+const FONT_SIZES = { min: 14, start: 20, max: 40, step: 2 }
+
 const SongPreviewBody = ({ song }: { song: PreviewSong }) => {
   const router = useRouter()
   const { api: songsApi, basePath } = useSongsScope()
@@ -44,6 +47,22 @@ const SongPreviewBody = ({ song }: { song: PreviewSong }) => {
   const [error, setError] = useState<string | null>(null)
   const [semitones, setSemitones] = useState(0)
   const [showChords, setShowChords] = useState(true)
+  const [fontSize, setFontSize] = useState(FONT_SIZES.start)
+  // Pantalla completa del panel para ensayar con la letra grande (no existe en el iPhone)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const [canFullscreen] = useState(() => typeof document !== "undefined" && document.fullscreenEnabled)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(document.fullscreenElement === panelRef.current)
+    document.addEventListener("fullscreenchange", onChange)
+    return () => document.removeEventListener("fullscreenchange", onChange)
+  }, [])
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    else panelRef.current?.requestFullscreen().catch(() => {})
+  }
   const transpose = useMemo(() => ({ semitones, key: song.key }), [semitones, song.key])
   const isTransposed = semitones !== 0
 
@@ -54,7 +73,7 @@ const SongPreviewBody = ({ song }: { song: PreviewSong }) => {
   }, [song.id, songsApi])
 
   return (
-    <div className="song-preview">
+    <div className={`song-preview ${isFullscreen ? "is-fullscreen" : ""}`} ref={panelRef}>
       <div className="song-preview-toolbar">
         <Space.Compact>
           <Button aria-label="Bajar medio tono" onClick={() => setSemitones(semitones - 1)}>♭</Button>
@@ -73,6 +92,25 @@ const SongPreviewBody = ({ song }: { song: PreviewSong }) => {
             onChange={setShowChords} />
           Acordes
         </label>
+        <Space.Compact>
+          <Button
+            aria-label="Letra más chica" disabled={fontSize <= FONT_SIZES.min}
+            onClick={() => setFontSize(size => Math.max(FONT_SIZES.min, size - FONT_SIZES.step))}>
+            A−
+          </Button>
+          <Button
+            aria-label="Letra más grande" disabled={fontSize >= FONT_SIZES.max}
+            onClick={() => setFontSize(size => Math.min(FONT_SIZES.max, size + FONT_SIZES.step))}>
+            A+
+          </Button>
+        </Space.Compact>
+        {canFullscreen && (
+          <Button
+            icon={isFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+            onClick={toggleFullscreen}>
+            {isFullscreen ? "Salir" : "Pantalla completa"}
+          </Button>
+        )}
         {can("manageSongs") && (
           <Button
             icon={<EditOutlined />} className="song-preview-edit"
@@ -91,7 +129,7 @@ const SongPreviewBody = ({ song }: { song: PreviewSong }) => {
       {detail && (
         <LivePreview
           lyrics={detail.lyrics} showChords={showChords}
-          transpose={transpose} />
+          transpose={transpose} fontSize={fontSize} />
       )}
     </div>
   )

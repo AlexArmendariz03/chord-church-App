@@ -8,7 +8,7 @@ export type ServiceBody = {
   eventDate?: string
   jubiloSongIds?: string[]
   adoracionSongIds?: string[]
-  // Optional: one júbilo song played during the offering, after the worship set
+  // Opcional: la alabanza de la ofrenda, después de la adoración (de júbilo o de adoración)
   offeringSongId?: string | null
   // Leader's guide after the last song (optional, one item per line)
   prayerGuide?: string | null
@@ -75,14 +75,16 @@ export async function parseServiceBody(churchId: string, body: ServiceBody): Pro
     return { error: "La selección no coincide con los tipos de canción" }
   }
 
-  if (offeringSongId && !matches([offeringSongId], "jubilo")) {
-    return { error: "La canción de la ofrenda debe ser de júbilo" }
+  // La ofrenda puede ser de júbilo o de adoración; se guarda con su propio tipo
+  const offeringCategory = offeringSongId ? categoryOf.get(offeringSongId) : undefined
+  if (offeringSongId && !offeringCategory) {
+    return { error: "La selección no coincide con los tipos de canción" }
   }
 
   const ordered = [
     ...jubiloSongIds.map(songId => ({ songId, category: "jubilo" as const, isOffering: false })),
     ...adoracionSongIds.map(songId => ({ songId, category: "adoracion" as const, isOffering: false })),
-    ...(offeringSongId ? [{ songId: offeringSongId, category: "jubilo" as const, isOffering: true }] : [])
+    ...(offeringSongId && offeringCategory ? [{ songId: offeringSongId, category: offeringCategory, isOffering: true }] : [])
   ]
 
   return {

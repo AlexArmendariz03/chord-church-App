@@ -469,3 +469,16 @@
   font-size: 13px;
   white-space: pre;
 }
+
+// Jóvenes y Culto siempre en el mismo renglón
+.song-editor-flags {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.song-editor-history {
+  display: inline-flex;
+  gap: 2px;
+}

@@ -3,14 +3,11 @@ import type { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/shared/server/prisma"
 import { SONG_LIST_SELECT } from "@/features/songs/server/song-selects"
 import type { SongListItem } from "@/features/songs/types"
+import { lyricsPreview } from "@/shared/lyrics/lyrics-preview"
 
 // Consultas de alabanzas; las rutas de la API solo validan y llaman a estas funciones.
 // Cada una recibe la iglesia de la sesión: una iglesia nunca ve ni toca el cancionero de otra.
 
-// Lo que alcanza a verse del inicio de la letra en la lista: una línea con puntos suspensivos.
-// Los saltos y espacios se juntan como los mostraría la página.
-const PREVIEW_LENGTH = 160
-const lyricsPreview = (lyrics: string) => lyrics.replace(/\s+/g, " ").trim().slice(0, PREVIEW_LENGTH)
 
 export const listSongs = async (churchId: string): Promise<SongListItem[]> => {
   const songs = await prisma.song.findMany({
