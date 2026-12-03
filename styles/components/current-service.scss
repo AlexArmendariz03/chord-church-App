@@ -80,6 +80,11 @@
     border-left-color: #722ed1;
   }
 
+  // La ofrenda con su color, aunque la alabanza sea de júbilo o de adoración (como su etiqueta)
+  &.is-ofrenda {
+    border-left-color: #d48806;
+  }
+
   // Leader's prayer and announcements guide, after the last song
   &.is-guide {
     border-style: dashed;
@@ -482,4 +487,10 @@
   .current-service-song-row {
     min-height: 56px;
   }
+}
+
+// Hueco del mismo ancho que la palomita, para que "Seguir al dirigente" no brinque al apagarlo
+.current-service-menu-blank {
+  display: inline-block;
+  width: 14px;
 }

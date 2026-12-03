@@ -15,5 +15,16 @@ export const findAccountTheme = async (user: SessionUser) => {
   }
 }
 
+// Lo que la app necesita de la cuenta en cada página: el tema, el nombre para saludar y si sigue
+// activa. null si el usuario ya no existe o la consulta falla (la página sigue sin esos datos).
+export const findAccountInfo = async (user: SessionUser) => {
+  try {
+    return await prisma.user.findUnique({ where: sessionAccountWhere(user), select: { theme: true, name: true, active: true } })
+  } catch (error) {
+    console.error("No se pudo leer la cuenta", error)
+    return null
+  }
+}
+
 export const saveAccountTheme = (user: SessionUser, theme: ThemePreference) =>
   prisma.user.update({ where: sessionAccountWhere(user), data: { theme }, select: { theme: true } })

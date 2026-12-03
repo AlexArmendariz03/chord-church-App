@@ -49,5 +49,8 @@
     "esbuild": true,
     "unrs-resolver": true,
     "fsevents": true
+  },
+  "overrides": {
+    "effect": "3.22.4"
   }
 }

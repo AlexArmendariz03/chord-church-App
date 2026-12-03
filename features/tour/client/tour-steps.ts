@@ -4,7 +4,7 @@ import type { Role } from "@/shared/auth/permissions"
 // Cada paso señala un elemento marcado con data-tour="…"; si no está visible (por ejemplo, el menú
 // de escritorio en el teléfono) se salta. Un paso sin `target` sale centrado, como bienvenida.
 
-export type TourPage = "inicio" | "alabanzas" | "editor" | "servicios" | "en-curso"
+export type TourPage = "inicio" | "alabanzas" | "editor" | "servicios" | "en-curso" | "proyectar"
 
 export type TourStep = {
   target?: string
@@ -23,6 +23,29 @@ const HELP_STEP: TourStep = {
   title: "Tour en cada página",
   description: "En cualquier página, \"Tour guiado\" en tu menú de usuario te muestra cómo usarla."
 }
+
+// Proyectar: igual para proyección y para el dirigente o el master que la abran
+const PROJECTOR_STEPS: TourStep[] = [
+  {
+    title: "Proyectar",
+    description: "La letra sale grande, blanca sobre negro y sin acordes. Pon el navegador en la pantalla del templo."
+  },
+  {
+    target: "proyectar-seguir",
+    title: "Seguir al dirigente",
+    description: "Encendido, la pantalla pasa sola a la alabanza del dirigente y a las peticiones o los anuncios cuando él los abre. Tú pasas las páginas."
+  },
+  {
+    target: "proyectar-negro",
+    title: "Pantalla en negro",
+    description: "Para los momentos sin letra. También con la tecla B; cualquier página nueva la vuelve a mostrar."
+  },
+  {
+    target: "proyectar-completa",
+    title: "Pantalla completa",
+    description: "Solo se ve la letra. Pasa las páginas con las flechas, la barra espaciadora o un control de presentaciones."
+  }
+]
 
 const LEADER_STEPS: Record<TourPage, TourStep[]> = {
   inicio: [
@@ -158,14 +181,15 @@ const LEADER_STEPS: Record<TourPage, TourStep[]> = {
     {
       target: "pantalla-completa",
       title: "Pantalla completa",
-      description: "Para el escenario: todo en grande sobre un fondo oscuro, con varios temas de color."
+      description: "Para el escenario: todo en grande sobre un fondo oscuro, con varios temas de color. Pasa el mouse o toca cada botón de arriba para ver qué hace."
     },
     {
       target: "navegacion",
       title: "Avanzar",
       description: "Pasa a la siguiente página o alabanza. También puedes deslizar la letra con el dedo o usar las flechas del teclado."
     }
-  ]
+  ],
+  proyectar: PROJECTOR_STEPS
 }
 
 const MUSICIAN_STEPS: Partial<Record<TourPage, TourStep[]>> = {
@@ -216,6 +240,11 @@ const MUSICIAN_STEPS: Partial<Record<TourPage, TourStep[]>> = {
       description: "Toca cualquiera para saltar a ella."
     },
     {
+      target: "seguir-dirigente",
+      title: "Seguir al dirigente",
+      description: "Encendido, tu pantalla pasa sola a la alabanza en la que va el dirigente; las páginas las pasas tú. Apágalo para ir por tu cuenta (en el teléfono está en ⋯)."
+    },
+    {
       target: "herramientas",
       title: "Tono y letra",
       description: "Sube o baja medio tono con ♭ y ♯, muestra u oculta los acordes y cambia el tamaño de la letra con A− y A+. Solo cambia en tu pantalla."
@@ -223,7 +252,7 @@ const MUSICIAN_STEPS: Partial<Record<TourPage, TourStep[]>> = {
     {
       target: "pantalla-completa",
       title: "Pantalla completa",
-      description: "Para el atril: la letra ocupa toda la pantalla, con fondo oscuro."
+      description: "Para el atril: la letra ocupa toda la pantalla, con fondo oscuro. Pasa el mouse o toca cada botón de arriba para ver qué hace."
     },
     {
       target: "navegacion",
@@ -234,6 +263,7 @@ const MUSICIAN_STEPS: Partial<Record<TourPage, TourStep[]>> = {
 }
 
 const PROJECTION_STEPS: Partial<Record<TourPage, TourStep[]>> = {
+  proyectar: PROJECTOR_STEPS,
   inicio: [
     {
       title: "¡Bienvenido a Chord Church!",
@@ -242,7 +272,7 @@ const PROJECTION_STEPS: Partial<Record<TourPage, TourStep[]>> = {
     {
       target: "proximos",
       title: "Próximos servicios",
-      description: "Cada servicio con su fecha y sus alabanzas en orden. Si el dirigente cambia algo, aquí se ve al instante."
+      description: "Cada servicio con su fecha y sus alabanzas en orden. Con \"Proyectar\" abres la letra para la pantalla del templo."
     },
     HELP_STEP
   ]
@@ -254,7 +284,8 @@ const PAGE_BY_PATH: Record<string, TourPage> = {
   "/alabanzas/nueva": "editor",
   "/alabanzas/editar": "editor",
   "/servicios": "servicios",
-  "/en-curso": "en-curso"
+  "/en-curso": "en-curso",
+  "/proyectar": "proyectar"
 }
 
 // Solo las páginas principales y el editor de alabanzas tienen recorrido

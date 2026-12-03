@@ -4,7 +4,7 @@ import { loginUser } from "./login"
 
 // Las cuentas de la base, simuladas: hay un "juan" en El Palomar y otro en Iglesia Norte, y "ana"
 // tiene cuenta con la misma contraseña en las dos
-type Account = { id: number; username: string; password: string; role: "leader" | "musico"; church: { id: string; name: string } }
+type Account = { id: number; username: string; password: string; role: "leader" | "musico"; active?: boolean; church: { id: string; name: string } }
 const PALOMAR = { id: "el-palomar", name: "El Palomar" }
 const NORTE = { id: "norte", name: "Iglesia Norte" }
 const accounts: Account[] = []
@@ -24,7 +24,10 @@ beforeAll(() => {
     { id: 1, username: "juan", password: hash("juan-palomar"), role: "leader", church: PALOMAR },
     { id: 2, username: "juan", password: hash("juan-norte"), role: "musico", church: NORTE },
     { id: 3, username: "ana", password: hash("misma-clave"), role: "musico", church: NORTE },
-    { id: 4, username: "ana", password: hash("misma-clave"), role: "leader", church: PALOMAR }
+    { id: 4, username: "ana", password: hash("misma-clave"), role: "leader", church: PALOMAR },
+    { id: 5, username: "pedro", password: hash("pedro-clave"), role: "musico", active: false, church: PALOMAR },
+    { id: 6, username: "luis", password: hash("luis-clave"), role: "musico", active: false, church: PALOMAR },
+    { id: 7, username: "luis", password: hash("luis-clave"), role: "leader", church: NORTE }
   )
 })
 
@@ -52,5 +55,15 @@ describe("loginUser", () => {
     expect(await loginUser({ username: "juan", password: "otra" })).toEqual(wrong)
     expect(await loginUser({ username: "pedro", password: "juan-norte" })).toEqual(wrong)
     expect(await loginUser({ username: "juan", password: "juan-norte", churchId: "el-palomar" })).toEqual(wrong)
+  })
+
+  it("una cuenta desactivada no entra y se le dice por qué", async () => {
+    expect(await loginUser({ username: "pedro", password: "pedro-clave" })).toMatchObject({ status: 403 })
+    // Con la contraseña equivocada sigue siendo "incorrectos": no se revela que la cuenta existe
+    expect(await loginUser({ username: "pedro", password: "otra" })).toMatchObject({ status: 401 })
+  })
+
+  it("si la misma persona tiene otra cuenta activa, entra con esa", async () => {
+    expect(await loginUser({ username: "luis", password: "luis-clave" })).toMatchObject({ status: 200, user: { userId: 7, churchId: "norte" } })
   })
 })

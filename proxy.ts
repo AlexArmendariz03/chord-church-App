@@ -14,6 +14,7 @@ const PAGE_PERMISSIONS: [string, Permission][] = [
   ["/alabanzas/editar", "manageSongs"],
   ["/servicios", "manageServices"],
   ["/en-curso", "goLive"],
+  ["/proyectar", "projectLyrics"],
   ["/usuarios", "manageUsers"],
   ["/iglesias", "manageChurches"]
 ]

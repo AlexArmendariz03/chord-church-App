@@ -9,7 +9,6 @@ import { useMemo, useState } from "react"
 import { authApi } from "@/features/auth/client/auth-api"
 import { openTour, useHasTour } from "@/features/tour/client/app-tour"
 import { getMenuItems, getSelectedMenuKey } from "./menu-items"
-import { displayName } from "@/shared/utils/user"
 import { ROLE_LABELS, type Role } from "@/shared/auth/permissions"
 import { useSession } from "@/features/auth/client/session-provider"
 import { ThemeSegmented, useThemeMenuItem } from "./theme-picker"
@@ -24,14 +23,14 @@ const ROLE_CLASSES: Record<Role, string> = { master: "is-master", leader: "is-le
 const HeaderBar = () => {
   const router = useRouter()
   const pathname = usePathname()
-  const { user, role, church, can } = useSession()
+  const { role, church, can, displayName: userName } = useSession()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const hasTour = useHasTour()
   const themeMenuItem = useThemeMenuItem()
   const menuItems = useMemo(() => getMenuItems(role), [role])
   const selectedKeys = [getSelectedMenuKey(pathname)]
   const roleLabel = role ? ROLE_LABELS[role] : ""
-  const name = displayName(user?.username) || roleLabel
+  const name = userName || roleLabel
   const roleClass = role ? ROLE_CLASSES[role] : ""
   // antd icon avatar in the role's color
   const userAvatar = (size: number) => (

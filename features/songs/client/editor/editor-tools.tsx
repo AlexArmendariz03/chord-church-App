@@ -84,18 +84,23 @@ export const EditorTools = ({ onAddSection, onTidy, sheetHasLyrics, onPaste, onU
     </span>
     <span className="song-editor-actions">
       <PasteLyricsButton sheetHasLyrics={sheetHasLyrics} onPaste={onPaste} />
-      <span data-tour="editor-deshacer">
-        <Tooltip title="Deshacer (Cmd+Z)">
+      {/* Con su nombre: solo los íconos apagados se veían como dos círculos sin sentido */}
+      <span data-tour="editor-deshacer" className="song-editor-history">
+        <Tooltip title="Cmd+Z">
           <Button
             size="small" type="text"
             icon={<UndoOutlined />} onClick={onUndo}
-            disabled={!canUndo} aria-label="Deshacer" />
+            disabled={!canUndo}>
+            Deshacer
+          </Button>
         </Tooltip>
-        <Tooltip title="Rehacer (Cmd+Shift+Z)">
+        <Tooltip title="Cmd+Shift+Z">
           <Button
             size="small" type="text"
             icon={<RedoOutlined />} onClick={onRedo}
-            disabled={!canRedo} aria-label="Rehacer" />
+            disabled={!canRedo}>
+            Rehacer
+          </Button>
         </Tooltip>
       </span>
       <Tooltip title="Pone los bloques uno debajo del otro, sin cambiar su orden">

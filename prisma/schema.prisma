@@ -54,6 +54,10 @@ model User {
   role     UserRole        @default(musico)
   // Se guarda en la cuenta para que el tema sea el mismo en todos los dispositivos
   theme    ThemePreference @default(system)
+  // Cómo se le saluda en la app ("Hola, Juan"); sin él se usa el usuario
+  name     String?
+  // Una cuenta desactivada no puede entrar; se puede volver a activar sin perder nada
+  active   Boolean         @default(true)
   churchId String          @default("el-palomar")
   church   Church          @relation(fields: [churchId], references: [id], onDelete: Restrict)
 
@@ -92,6 +96,12 @@ model Service {
   // Shown to the leader after the last song: one prayer point per line, then the announcements
   prayerGuide   String?
   announcements String?
+  // Dónde va el servicio en vivo según el dirigente: la alabanza, su página y, si está abierta, el
+  // paso de la guía. Los músicos y proyección lo siguen desde En curso.
+  liveSongId    String?
+  livePage      Int           @default(0)
+  liveGuideStep Int?
+  liveUpdatedAt DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   songs         ServiceSong[]
@@ -109,7 +119,7 @@ model ServiceSong {
   songId     String
   category   SongCategory
   position   Int
-  // The song played during the offering, after the worship set (always a júbilo song)
+  // La alabanza de la ofrenda, después de la adoración (de júbilo o de adoración)
   isOffering Boolean      @default(false)
   // La iglesia del servicio y de la alabanza: las dos relaciones la incluyen, así la base no deja
   // poner en un servicio una alabanza del cancionero de otra iglesia
