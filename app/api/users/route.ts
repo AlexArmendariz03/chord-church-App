@@ -3,17 +3,17 @@ import { forbidden } from "@/shared/server/http"
 import { requirePermission } from "@/shared/server/session"
 
 // Usuarios de la iglesia de la sesión. Para los de otra iglesia: /api/churches/[id]/users
-const ONLY_MASTER = "Solo el master puede administrar usuarios"
+const NO_PERMISSION = "No tienes permiso para administrar usuarios"
 
 export async function GET() {
   const user = await requirePermission("manageUsers")
-  if (!user) return forbidden(ONLY_MASTER)
+  if (!user) return forbidden(NO_PERMISSION)
   return listUsersResponse(user.churchId)
 }
 
-// El usuario nuevo queda en la iglesia en la que está trabajando el master
+// El usuario nuevo queda en la iglesia de la sesión (la del dirigente, o en la que trabaja el master)
 export async function POST(req: Request) {
   const user = await requirePermission("manageUsers")
-  if (!user) return forbidden(ONLY_MASTER)
+  if (!user) return forbidden(NO_PERMISSION)
   return createUserResponse(user.churchId, req)
 }

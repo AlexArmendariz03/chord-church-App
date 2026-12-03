@@ -37,13 +37,11 @@ const createEditorState = (): EditorState => ({
   songCategory: "jubilo",
   isYouth: false,
   isService: false,
-  blocks: stackBlocks([""])
+  // Id fijo: uno al azar no coincide entre el servidor y el navegador (error de hidratación)
+  blocks: stackBlocks([""]).map((block, index) => ({ ...block, id: `inicial-${index}` }))
 })
 
-const CATEGORY_OPTIONS = [
-  { label: "Júbilo", value: "jubilo" },
-  { label: "Adoración", value: "adoracion" }
-]
+const CATEGORY_OPTIONS = [{ label: "Júbilo", value: "jubilo" }, { label: "Adoración", value: "adoracion" }]
 
 type View = "write" | "preview"
 
@@ -293,8 +291,10 @@ const SongEditorForm = ({ editingId }: SongEditorFormProps) => {
             onChange={value => update({ songCategory: value })}
             options={CATEGORY_OPTIONS} aria-label="Tipo"
             style={{ width: 120 }} />
-          <Checkbox checked={isYouth} onChange={event => update({ isYouth: event.target.checked })}>Jóvenes</Checkbox>
-          <Checkbox checked={isService} onChange={event => update({ isService: event.target.checked })}>Servicios</Checkbox>
+          <span className="song-editor-flags">
+            <Checkbox checked={isYouth} onChange={event => update({ isYouth: event.target.checked })}>Jóvenes</Checkbox>
+            <Checkbox checked={isService} onChange={event => update({ isService: event.target.checked })}>Culto</Checkbox>
+          </span>
         </div>
 
         {view === "write" ? (

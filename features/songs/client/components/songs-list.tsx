@@ -93,11 +93,11 @@ const SongsList = () => {
                 <Text type="secondary" className="song-row-key">
                   <span className="song-row-key-label">Tono: </span>{song.key}
                 </Text>
-                {/* En el teléfono solo el tono: Jóvenes y Servicios ya están en el filtro, y la
-                    categoría en las pestañas (al buscar se juntan las dos, ahí sí va) */}
+                {/* En el teléfono solo el tono: Jóvenes y Culto ya están en el filtro. La categoría
+                    ya la dice la pestaña; solo al buscar, que junta las dos, va en cada fila */}
                 {isWide && song.isYouth && <YouthTag />}
                 {isWide && song.isService && <ServiceTag />}
-                {(isWide || isSearching) && <CategoryTag category={song.category} />}
+                {isSearching && <CategoryTag category={song.category} />}
                 {canManage && <Dropdown
                   trigger={["click"]}
                   menu={{
@@ -146,7 +146,8 @@ const SongsList = () => {
       options={[
         { label: "Todas", value: "all" },
         { label: "Jóvenes", value: "youth" },
-        { label: "Servicios", value: "service" }
+        // "Culto" y no "Servicios", que es otra página del menú
+        { label: "Culto", value: "service" }
       ]} />
   )
 

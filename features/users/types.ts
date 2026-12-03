@@ -4,5 +4,9 @@ import type { Role } from "@/shared/auth/permissions"
 export type UserListItem = {
   id: number
   username: string
+  // Cómo se le saluda; null si no se ha puesto
+  name: string | null
   role: Role
+  // false: desactivada desde Usuarios, no puede entrar
+  active: boolean
 }

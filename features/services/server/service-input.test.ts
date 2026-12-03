@@ -59,7 +59,10 @@ describe("parseServiceBody", () => {
 
   it("revisa que cada alabanza sea del tipo correcto", async () => {
     expect((await parseServiceBody("iglesia-a", { ...SERVICE, jubiloSongIds: ["a2"] })).error).toMatch(/no coincide/)
-    expect((await parseServiceBody("iglesia-a", { ...SERVICE, offeringSongId: "a2" })).error).toMatch(/ofrenda debe ser de júbilo/)
+    // La ofrenda también puede ser de adoración: se guarda con su tipo
+    const withWorshipOffering = await parseServiceBody("iglesia-a", { ...SERVICE, offeringSongId: "a2" })
+    if (withWorshipOffering.error !== undefined) throw new Error(withWorshipOffering.error)
+    expect(withWorshipOffering.data.songs.at(-1)).toMatchObject({ songId: "a2", category: "adoracion", isOffering: true })
     expect((await parseServiceBody("iglesia-a", { ...SERVICE, jubiloSongIds: ["no-existe"] })).error).toMatch(/no coincide/)
   })
 

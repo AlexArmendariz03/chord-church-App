@@ -35,7 +35,7 @@ const ANNOUNCEMENTS_PLACEHOLDER = "Dar los anuncios del día de mañana:\nSemina
 // Las alabanzas de un servicio guardado, separadas como las pide el formulario
 export const songFields = (service: ServiceSummary) => ({
   jubiloSongIds: service.songs.filter(s => s.category === "jubilo" && !s.isOffering).sort((a, b) => a.position - b.position).map(s => s.songId),
-  adoracionSongIds: service.songs.filter(s => s.category === "adoracion").sort((a, b) => a.position - b.position).map(s => s.songId),
+  adoracionSongIds: service.songs.filter(s => s.category === "adoracion" && !s.isOffering).sort((a, b) => a.position - b.position).map(s => s.songId),
   offeringSongId: service.songs.find(s => s.isOffering)?.songId
 })
 
@@ -200,7 +200,8 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
             ]}>
             <SongLane
               kind="adoracion" title="Adoración"
-              songs={adoracionSongs} firstPosition={jubiloCount + 1}
+              songs={adoracionSongs} excludeIds={pickedOffering ? [pickedOffering] : []}
+              firstPosition={jubiloCount + 1}
               maxCount={singleWorship ? 1 : undefined} placeholder="Agregar de adoración"
               emptyText="Todavía no hay alabanzas de adoración" {...laneProps} />
           </Form.Item>
@@ -210,9 +211,9 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
               getValueProps={asList} normalize={firstOf}>
               <SongLane
                 kind="ofrenda" title="Ofrenda"
-                songs={jubiloSongs} excludeIds={pickedJubilo}
+                songs={songs} excludeIds={[...pickedJubilo, ...pickedAdoracion]}
                 firstPosition={jubiloCount + adoracionCount + 1} maxCount={1}
-                placeholder="Elegir una de júbilo" emptyText="Se toca después de la adoración, mientras se recoge la ofrenda"
+                placeholder="Elegir una alabanza" emptyText="Se toca después de la adoración, mientras se recoge la ofrenda"
                 {...laneProps} />
             </Form.Item>
           )}

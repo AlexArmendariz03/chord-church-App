@@ -1,28 +1,29 @@
 "use client"
 
-import { CopyOutlined, KeyOutlined, PlusOutlined, ReloadOutlined, UserOutlined } from "@ant-design/icons"
-import { App, Avatar, Button, Card, Empty, Form, Input, Modal, Select, Space, Tooltip, Typography } from "antd"
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons"
+import { App, Button, Card, Empty, Form, Input, Modal, Select, Space, Typography } from "antd"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useSession } from "@/features/auth/client/session-provider"
 import { errorMessage } from "@/shared/client/api"
-import { ASSIGNABLE_ROLES, ROLE_LABELS, ROLES, type AssignableRole, type Role } from "@/shared/auth/permissions"
+import { ASSIGNABLE_ROLES, ROLE_LABELS, type AssignableRole, type Role } from "@/shared/auth/permissions"
 import type { CurrentChurch } from "@/features/churches/types"
 import type { UserListItem } from "@/features/users/types"
 import { generatePassword } from "../../password"
+import { MAX_NAME_LENGTH } from "../../server/user-input"
 import { usersApiFor } from "../users-api"
+import { CredentialsModal, RenameModal, type Credentials } from "./user-dialogs"
+import { UserRow } from "./user-row"
 
-const { Paragraph, Text, Title } = Typography
+const { Paragraph, Title } = Typography
 
 // Qué puede hacer cada rol, para elegirlo al crear un usuario
 const ROLE_DESCRIPTIONS: Record<Role, string> = {
   master: "Todas las iglesias, con sus usuarios",
   leader: "Alabanzas, servicios y En curso con la vista del dirigente",
   musico: "Ver servicios y alabanzas, y seguir En curso con acordes",
-  proyeccion: "Solo la lista de servicios con sus alabanzas"
+  proyeccion: "Proyectar la letra en la pantalla, siguiendo al dirigente"
 }
 
-// El master aparece para mostrar el rol de su cuenta, pero no se puede elegir (solo con create-user)
-const ROLE_OPTIONS = ROLES.map(role => ({ value: role, label: ROLE_LABELS[role], disabled: role === "master" }))
 const ROLE_OPTIONS_WITH_HELP = ASSIGNABLE_ROLES.map(role => ({
   value: role,
   label: (
@@ -33,10 +34,11 @@ const ROLE_OPTIONS_WITH_HELP = ASSIGNABLE_ROLES.map(role => ({
   )
 }))
 
-type NewUserValues = { username: string; role: AssignableRole; password: string }
+type NewUserValues = { username: string; name?: string; role: AssignableRole; password: string }
+
+// Con muchos usuarios se busca por nombre o por usuario, sin importar acentos ni mayúsculas
+const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
 type PasswordValues = { password: string }
-// Lo que se muestra una sola vez después de crear o restablecer, para pasárselo al usuario
-type Credentials = { username: string; password: string; isNew: boolean }
 
 // Campo de contraseña con "Generar", que la llena con una al azar
 const PasswordField = ({ onGenerate }: { onGenerate: () => void }) => (
@@ -62,7 +64,7 @@ type UsersProps = {
 
 const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
   const { message, modal } = App.useApp()
-  const { user: sessionUser, church: sessionChurch } = useSession()
+  const { user: sessionUser, church: sessionChurch, role: sessionRole } = useSession()
   const church = targetChurch ?? sessionChurch
   const usersApi = useMemo(() => usersApiFor(targetChurch?.id), [targetChurch?.id])
   const [users, setUsers] = useState<UserListItem[]>([])
@@ -72,10 +74,18 @@ const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
   // El usuario al que se le restablece la contraseña
   const [resetting, setResetting] = useState<UserListItem | null>(null)
   const [credentials, setCredentials] = useState<Credentials | null>(null)
+  // El usuario al que se le cambia el nombre
+  const [renaming, setRenaming] = useState<UserListItem | null>(null)
+  const [search, setSearch] = useState("")
   // Contraseña al azar con la que abren los formularios de crear y restablecer
   const [initialPassword, setInitialPassword] = useState("")
   const [newUserForm] = Form.useForm<NewUserValues>()
   const [passwordForm] = Form.useForm<PasswordValues>()
+
+  const visibleUsers = useMemo(() => {
+    const query = normalize(search.trim())
+    return query ? users.filter(user => normalize(`${user.name ?? ""} ${user.username}`).includes(query)) : users
+  }, [search, users])
 
   const loadUsers = useCallback(() =>
     usersApi.list()
@@ -142,14 +152,41 @@ const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
     }
   })
 
-  const copyCredentials = async () => {
-    if (!credentials) return
+  const rename = async (name: string) => {
+    if (!renaming) return
+    setSaving(true)
     try {
-      await navigator.clipboard.writeText(`Usuario: ${credentials.username}\nContraseña: ${credentials.password}`)
-      message.success("Copiado")
-    } catch {
-      message.error("No se pudo copiar; selecciona el texto y cópialo a mano")
+      await usersApi.update(renaming.id, { name })
+      setRenaming(null)
+      await loadUsers()
+    } catch (error) {
+      message.error(errorMessage(error, "Error al guardar el nombre"))
+    } finally {
+      setSaving(false)
     }
+  }
+
+  // Desactivar no borra nada: la cuenta deja de poder entrar hasta que se vuelva a activar
+  const toggleActive = (user: UserListItem) => {
+    const activate = !user.active
+    modal.confirm({
+      title: activate ? "Activar cuenta" : "Desactivar cuenta",
+      content: activate
+        ? `"${user.username}" podrá volver a entrar con su contraseña de siempre.`
+        : `"${user.username}" ya no podrá entrar. No se borra nada y la puedes volver a activar cuando quieras.`,
+      okText: activate ? "Activar" : "Desactivar",
+      okButtonProps: activate ? undefined : { danger: true },
+      cancelText: "Cancelar",
+      onOk: async () => {
+        try {
+          await usersApi.update(user.id, { active: activate })
+          message.success(activate ? `"${user.username}" está activa` : `"${user.username}" quedó desactivada`)
+          await loadUsers()
+        } catch (error) {
+          message.error(errorMessage(error, "Error al cambiar la cuenta"))
+        }
+      }
+    })
   }
 
   return (
@@ -164,7 +201,7 @@ const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
               <Title level={targetChurch ? 3 : 2} style={{ margin: 0 }}>Usuarios</Title>
               <Paragraph type="secondary" style={{ margin: 0 }}>
                 {church ? <>Cuentas de <strong>{church.name}</strong>. </> : null}
-                Crea cuentas, cambia el rol de cada una o restablece su contraseña.
+                Crea cuentas, cambia su nombre o su rol, restablece su contraseña o desactívalas.
               </Paragraph>
             </div>
             <Button
@@ -176,33 +213,24 @@ const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
         </Card>
 
         <Card loading={loading}>
-          {users.length === 0 ? <Empty description="Todavía no hay usuarios" /> : (
+          {users.length > 6 && (
+            <Input
+              allowClear prefix={<SearchOutlined />}
+              placeholder="Buscar por nombre o usuario" aria-label="Buscar usuarios"
+              value={search} onChange={event => setSearch(event.target.value)}
+              className="users-search" />
+          )}
+          {users.length === 0 ? <Empty description="Todavía no hay usuarios" /> : visibleUsers.length === 0 ? (
+            <Empty description={`Nadie coincide con "${search.trim()}"`} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+          ) : (
             <div className="list-panel">
-              {users.map(user => {
-                const isMe = user.username === sessionUser?.username
-                const roleLocked = isMe || user.role === "master"
-                return (
-                  <div key={user.id} className="users-row">
-                    <div className="users-row-name">
-                      <Avatar icon={<UserOutlined />} size={36} />
-                      <Text strong>{user.username}</Text>
-                      {isMe && <Text type="secondary">(tú)</Text>}
-                    </div>
-                    <div className="users-row-actions">
-                      <Tooltip title={isMe ? "No puedes cambiar tu propio rol" : user.role === "master" ? "El rol master no se cambia desde la app" : undefined}>
-                        <Select
-                          value={user.role} options={ROLE_OPTIONS}
-                          disabled={roleLocked} aria-label={`Rol de ${user.username}`}
-                          onChange={role => role !== "master" && changeRole(user, role)}
-                          className="users-role-select" />
-                      </Tooltip>
-                      <Button icon={<KeyOutlined />} onClick={() => openReset(user)}>
-                        Restablecer contraseña
-                      </Button>
-                    </div>
-                  </div>
-                )
-              })}
+              {visibleUsers.map(user => (
+                <UserRow
+                  key={user.id} user={user}
+                  isMe={user.username === sessionUser?.username} sessionRole={sessionRole}
+                  onChangeRole={role => changeRole(user, role)} onResetPassword={() => openReset(user)}
+                  onRename={() => setRenaming(user)} onToggleActive={() => toggleActive(user)} />
+              ))}
             </div>
           )}
         </Card>
@@ -225,7 +253,13 @@ const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
               { required: true, message: "Escribe el usuario" },
               { pattern: /^\s*[a-zA-Z0-9._-]{3,40}\s*$/, message: "De 3 a 40 letras sin acentos, números, punto o guion" }
             ]}>
-            <Input autoComplete="off" placeholder="Ej. pastor" />
+            <Input autoComplete="off" placeholder="Ej. jperez" />
+          </Form.Item>
+          <Form.Item
+            name="name" label="Nombre (opcional)"
+            extra="Con este nombre se le saluda en la app."
+            rules={[{ max: MAX_NAME_LENGTH, message: `Hasta ${MAX_NAME_LENGTH} caracteres` }]}>
+            <Input autoComplete="off" placeholder="Ej. Juan Pérez" />
           </Form.Item>
           <Form.Item name="role" label="Rol">
             <Select options={ROLE_OPTIONS_WITH_HELP} labelRender={({ value }) => ROLE_LABELS[value as Role]} />
@@ -250,27 +284,11 @@ const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
         </Form>
       </Modal>
 
-      <Modal
-        open={Boolean(credentials)} title={credentials?.isNew ? "Usuario creado" : "Contraseña restablecida"}
-        onCancel={() => setCredentials(null)}
-        footer={[
-          <Button
-            key="copy" icon={<CopyOutlined />}
-            onClick={copyCredentials}>
-            Copiar
-          </Button>,
-          <Button
-            key="done" type="primary"
-            onClick={() => setCredentials(null)}>
-            Listo
-          </Button>
-        ]}>
-        <Paragraph>Pásale estos datos. La contraseña no se vuelve a mostrar.</Paragraph>
-        <div className="users-credentials">
-          <span>Usuario</span><strong>{credentials?.username}</strong>
-          <span>Contraseña</span><strong>{credentials?.password}</strong>
-        </div>
-      </Modal>
+      <RenameModal
+        user={renaming} saving={saving}
+        onCancel={() => setRenaming(null)} onSave={rename} />
+
+      <CredentialsModal credentials={credentials} onClose={() => setCredentials(null)} />
     </div>
   )
 }

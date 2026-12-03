@@ -63,7 +63,7 @@ export const LiveSongList = ({
         <Fragment key={id}>
           <div
             role="button" tabIndex={0}
-            className={`current-service-song-row is-${category} ${activeSongId === id && !isGuideOpen ? "is-active" : ""}`}
+            className={`current-service-song-row is-${isOffering ? "ofrenda" : category} ${activeSongId === id && !isGuideOpen ? "is-active" : ""}`}
             onClick={() => onSelectSong(id)}
             onKeyDown={e => e.key === "Enter" && onSelectSong(id)}>
             <span>

@@ -1,3 +1,4 @@
+import { Tooltip } from "antd"
 import type { ReactNode } from "react"
 
 type StageBubbleProps = {
@@ -11,14 +12,19 @@ type StageBubbleProps = {
   children: ReactNode
 }
 
-// Round glass button, icon only; the label goes to screen readers and the hover tooltip
+// Botón redondo de vidrio, solo con ícono. Su nombre sale en una etiqueta al pasar el mouse o al
+// tocarlo en la tableta (el title del navegador no aparece al tocar), y lo leen los lectores de pantalla.
 export const StageBubble = ({ label, onClick, disabled, active, variant, hideOnNarrow, children }: StageBubbleProps) => (
-  <button
-    type="button"
-    className={`stage-bubble ${variant ? `is-${variant}` : ""} ${active ? "is-active" : ""} ${hideOnNarrow ? "is-wide-only" : ""}`}
-    aria-label={label} title={label}
-    aria-pressed={active} disabled={disabled}
-    onClick={onClick}>
-    {children}
-  </button>
+  <Tooltip
+    title={label} placement="bottom"
+    mouseEnterDelay={0.3}>
+    <button
+      type="button"
+      className={`stage-bubble ${variant ? `is-${variant}` : ""} ${active ? "is-active" : ""} ${hideOnNarrow ? "is-wide-only" : ""}`}
+      aria-label={label}
+      aria-pressed={active} disabled={disabled}
+      onClick={onClick}>
+      {children}
+    </button>
+  </Tooltip>
 )

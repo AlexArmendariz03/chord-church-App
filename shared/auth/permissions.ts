@@ -32,21 +32,30 @@ export type Permission =
   | "leadService"
   // Ver el tono de cada alabanza
   | "seeKeys"
-  // Crear usuarios, cambiarles el rol y restablecer su contraseña (página Usuarios), en su iglesia
+  // Crear usuarios, cambiarles el nombre y el rol, restablecer su contraseña y desactivarlos (página
+  // Usuarios), en su iglesia. Las cuentas master solo las toca otro master.
   | "manageUsers"
+  // Abrir Proyectar: la letra grande, sin acordes, siguiendo al dirigente (para la pantalla del templo)
+  | "projectLyrics"
   // Crear y renombrar iglesias, y entrar a cualquiera de ellas (página Iglesias)
   | "manageChurches"
 
 // Todos los permisos encendidos: el master los tiene siempre, también los que se agreguen después
 const ALL_PERMISSIONS: Record<Permission, true> = {
-  viewSongs: true, manageSongs: true, manageServices: true, goLive: true, leadService: true, seeKeys: true, manageUsers: true, manageChurches: true
+  viewSongs: true, manageSongs: true, manageServices: true, goLive: true, leadService: true, seeKeys: true, manageUsers: true, projectLyrics: true, manageChurches: true
 }
 
 const PERMISSIONS: Record<Role, Record<Permission, boolean>> = {
   master: ALL_PERMISSIONS,
-  leader: { viewSongs: true, manageSongs: true, manageServices: true, goLive: true, leadService: true, seeKeys: true, manageUsers: false, manageChurches: false },
-  musico: { viewSongs: true, manageSongs: false, manageServices: false, goLive: true, leadService: false, seeKeys: true, manageUsers: false, manageChurches: false },
-  proyeccion: { viewSongs: false, manageSongs: false, manageServices: false, goLive: false, leadService: false, seeKeys: false, manageUsers: false, manageChurches: false }
+  leader: {
+    viewSongs: true, manageSongs: true, manageServices: true, goLive: true, leadService: true, seeKeys: true, manageUsers: true, projectLyrics: true, manageChurches: false
+  },
+  musico: {
+    viewSongs: true, manageSongs: false, manageServices: false, goLive: true, leadService: false, seeKeys: true, manageUsers: false, projectLyrics: false, manageChurches: false
+  },
+  proyeccion: {
+    viewSongs: false, manageSongs: false, manageServices: false, goLive: false, leadService: false, seeKeys: false, manageUsers: false, projectLyrics: true, manageChurches: false
+  }
 }
 
 export const can = (role: Role | null | undefined, permission: Permission) => Boolean(role && PERMISSIONS[role][permission])

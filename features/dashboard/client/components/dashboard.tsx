@@ -10,7 +10,6 @@ import { SongPreview } from "@/features/songs/client/components/song-preview"
 import { servicesApi } from "@/features/services/client/services-api"
 import { ROLE_LABELS, type Role } from "@/shared/auth/permissions"
 import { useConfirmDelete } from "@/shared/client/use-confirm-delete"
-import { displayName } from "@/shared/utils/user"
 import type { ServiceSummary } from "@/features/services/types"
 
 const { Meta } = Card
@@ -21,7 +20,7 @@ const SUBTITLES: Record<Role, string> = {
   master: "Administra alabanzas, servicios y todo lo de la app.",
   leader: "Administra alabanzas y arma los próximos servicios.",
   musico: "Toca una alabanza para ensayarla en su tono y abre el servicio en vivo el día que toque.",
-  proyeccion: "Aquí están las alabanzas de cada servicio, en el orden en que se proyectan."
+  proyeccion: "Abre Proyectar el día del servicio: la letra sale grande y va sola a la alabanza en la que va el dirigente."
 }
 
 const LEADER_SHORTCUTS = [
@@ -48,9 +47,11 @@ const LEADER_SHORTCUTS = [
 const Dashboard = () => {
   const router = useRouter()
   const confirmDelete = useConfirmDelete()
-  const { user, role, can } = useSession()
+  const { role, can, displayName: userName } = useSession()
   const canManage = can("manageServices")
   const canGoLive = can("goLive")
+  // Proyección no entra a En curso: abre la letra para proyectar
+  const canProject = can("projectLyrics") && !canGoLive
   // Las alabanzas de cada servicio se abren para ensayarlas
   const canViewSongs = can("viewSongs")
   const [previewSong, setPreviewSong] = useState<ServiceSummary["songs"][number]["song"] | null>(null)
@@ -94,17 +95,19 @@ const Dashboard = () => {
       <div className="dashboard-hero">
         <Title
           level={2} style={{ margin: "0 0 6px" }}>
-          Hola, {displayName(user?.username) || (role && ROLE_LABELS[role])}
+          Hola, {userName || (role && ROLE_LABELS[role])}
         </Title>
         <Paragraph className="dashboard-subtitle">
           {role && SUBTITLES[role]}
         </Paragraph>
 
         {canManage ? (
-          <Row gutter={[20, 20]} data-tour="atajos">
+          // En el teléfono los tres atajos van en una fila compacta, para que el próximo servicio
+          // quede en la primera pantalla
+          <Row gutter={[{ xs: 8, sm: 20 }, 20]} data-tour="atajos">
             {LEADER_SHORTCUTS.map(({ path, title, description, icon }) => (
               <Col
-                key={path} xs={24}
+                key={path} xs={8}
                 sm={8}>
                 <Card
                   hoverable className="dashboard-card"
@@ -141,7 +144,10 @@ const Dashboard = () => {
               <ServiceCard
                 key={service.id} service={service}
                 isNext={index === 0}
-                onOpen={!canGoLive ? undefined : () => navigateTo(`/en-curso?servicio=${service.id}`)}
+                onOpen={canGoLive
+                  ? () => navigateTo(`/en-curso?servicio=${service.id}`)
+                  : canProject ? () => navigateTo(`/proyectar?servicio=${service.id}`) : undefined}
+                openLabel={canProject ? "Proyectar" : undefined}
                 onEdit={canManage ? () => navigateTo(`/servicios?edit=${service.id}`) : undefined}
                 onDelete={canManage ? () => deleteService(service) : undefined}
                 onOpenSong={canViewSongs ? setPreviewSong : undefined} />

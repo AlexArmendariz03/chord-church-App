@@ -29,8 +29,8 @@ const LoginForm = () => {
   const onFinish = async (values: LoginFormData) => {
     setSubmitting(true)
     try {
-      const { message: welcome } = await authApi.login({ username: values.username, password: values.password, churchId: values.churchId })
-      message.success(welcome)
+      // Sin aviso de "Inicio de sesión exitoso": tapaba el menú y abrir el inicio ya lo confirma
+      await authApi.login({ username: values.username, password: values.password, churchId: values.churchId })
       // El botón sigue cargando hasta que se abre el dashboard; replace para que "atrás" no regrese al login
       router.replace("/dashboard")
     } catch (error) {
