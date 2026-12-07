@@ -33,7 +33,9 @@ const PROJECTOR_STEPS: TourStep[] = [
   {
     target: "proyectar-seguir",
     title: "Seguir al dirigente",
-    description: "Encendido, la pantalla pasa sola a la alabanza del dirigente y a las peticiones o los anuncios cuando él los abre. Tú pasas las páginas."
+    description:
+      "Viene apagado: tú decides qué se proyecta. Enciéndelo si quieres que la pantalla pase sola a la alabanza del dirigente " +
+      "y a las peticiones o los anuncios cuando él los abre. Tú pasas las páginas."
   },
   {
     target: "proyectar-negro",
@@ -242,7 +244,9 @@ const MUSICIAN_STEPS: Partial<Record<TourPage, TourStep[]>> = {
     {
       target: "seguir-dirigente",
       title: "Seguir al dirigente",
-      description: "Encendido, tu pantalla pasa sola a la alabanza en la que va el dirigente; las páginas las pasas tú. Apágalo para ir por tu cuenta (en el teléfono está en ⋯)."
+      description:
+        "Viene apagado: tu pantalla no cambia cuando el dirigente cambia. Enciéndelo si quieres que pase sola a la alabanza " +
+        "en la que va él; las páginas las pasas tú (en el teléfono está en ⋯)."
     },
     {
       target: "herramientas",

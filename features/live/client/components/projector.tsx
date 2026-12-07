@@ -22,8 +22,9 @@ const SERVICE_QUERY_PARAM = "servicio"
 const NO_GUIDE: GuideStep[] = []
 const NO_TRANSPOSE_SEMITONES = 0
 
-// Proyectar: la letra grande, sin acordes, sobre fondo oscuro, para la pantalla del templo. Sigue
-// solo al dirigente (la alabanza y, si abre la guía, las peticiones o los anuncios); quien proyecta
+// Proyectar: la letra grande, sin acordes, sobre fondo oscuro, para la pantalla del templo. Quien
+// proyecta elige la alabanza; si enciende "Seguir al dirigente", la pantalla va sola a la alabanza
+// del dirigente y, si abre la guía, a las peticiones o los anuncios. Quien proyecta
 // pasa las páginas con Siguiente, las flechas o un control de presentaciones, y puede poner la
 // pantalla en negro (tecla B) entre alabanzas.
 const Projector = () => {
@@ -33,7 +34,8 @@ const Projector = () => {
   const [services, setServices] = useState<ServiceWithSongs[]>([])
   const [loading, setLoading] = useState(true)
   const [layout, setLayout] = useState<LyricsLayoutInfo>({ pageCount: 1, fontSize: 48, autoSize: 48 })
-  const [following, setFollowing] = useState(true)
+  // Independiente: no cambia con el dirigente hasta que se encienda "Seguir al dirigente"
+  const [following, setFollowing] = useState(false)
   // El paso de la guía que abrió el dirigente; quien proyecta lo cierra al pasar de página
   const [guideStep, setGuideStep] = useState<GuideStep | null>(null)
   const [blank, setBlank] = useState(false)

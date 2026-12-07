@@ -77,10 +77,11 @@ type ServiceSyncOptions = {
   selectSong: (serviceSongId: string) => void
 }
 
-// En curso: el dirigente comparte dónde va y los músicos lo siguen (solo la alabanza: cada quien
-// pasa sus propias páginas). "Seguir al dirigente" se puede apagar para ir por su cuenta.
+// En curso: el dirigente comparte dónde va. Cada músico navega por su cuenta: que el dirigente cambie
+// de alabanza no le mueve la pantalla. Si quiere, enciende "Seguir al dirigente" (solo la alabanza:
+// las páginas las pasa cada quien).
 export const useServiceSync = (serviceId: string | undefined, { leads, position, songIds, selectSong }: ServiceSyncOptions) => {
-  const [followLeader, setFollowLeader] = useState(true)
+  const [followLeader, setFollowLeader] = useState(false)
   useLeaderBroadcast(serviceId, position, leads)
   useFollowLeader(serviceId, !leads && followLeader, target => {
     if (target.songId && target.songId !== position?.songId && songIds.includes(target.songId)) selectSong(target.songId)
