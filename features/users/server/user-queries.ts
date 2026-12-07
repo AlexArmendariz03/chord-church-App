@@ -9,7 +9,7 @@ import type { UserListItem } from "@/features/users/types"
 // La contraseña se guarda cifrada (bcrypt, como el script create-user) y nunca sale de aquí.
 // Cada una recibe la iglesia de la sesión: solo se ven y se cambian los usuarios de esa iglesia.
 
-const USER_SELECT = { id: true, username: true, name: true, role: true, active: true } as const
+const USER_SELECT = { id: true, username: true, name: true, role: true, active: true, lastSeenAt: true } as const
 const hash = (password: string) => bcrypt.hash(password, 10)
 
 export const listUsers = (churchId: string): Promise<UserListItem[]> =>

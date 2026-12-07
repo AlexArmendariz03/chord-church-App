@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { loginUser } from "@/features/auth/server/login"
+import { markLoggedIn } from "@/features/users/server/last-seen-queries"
 import { blockedMinutes, clearFailures, clientIp, recordFailure } from "@/features/auth/server/login-attempts"
 import { errorResponse } from "@/shared/server/http"
 import { setSessionCookie } from "@/shared/server/session"
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
 
     clearFailures(normalizedUsername, ip)
     const { user } = response
+    await markLoggedIn(user.userId)
     if (request.headers.get(APP_CLIENT_HEADER) === "app") {
       const token = await signSession(user, APP_SESSION_MAX_AGE)
       return NextResponse.json({ message: response.message, role: user.role, username: user.username, token })

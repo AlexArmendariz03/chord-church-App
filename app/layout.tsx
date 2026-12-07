@@ -2,6 +2,7 @@ import "@/styles/globals.scss"
 import type { ReactNode } from "react"
 import { cookies } from "next/headers"
 import localFont from "next/font/local"
+import { ClarityScript } from "@/features/analytics/client/clarity"
 import ThemeProvider from "@/features/layout/client/components/theme-provider"
 import { parsePreference, resolveTheme, SYSTEM_THEME_COOKIE, THEME_COOKIE, themeScript } from "@/features/layout/theme"
 
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         <main>
           <ThemeProvider initialPreference={preference} initialTheme={theme}>{children}</ThemeProvider>
         </main>
+        <ClarityScript />
       </body>
     </html>
   )
