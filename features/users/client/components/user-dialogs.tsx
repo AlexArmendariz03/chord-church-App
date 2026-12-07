@@ -1,7 +1,7 @@
 "use client"
 
-import { CopyOutlined } from "@ant-design/icons"
-import { App, Button, Form, Input, Modal, Typography } from "antd"
+import { CopyOutlined, ReloadOutlined } from "@ant-design/icons"
+import { App, Button, Form, Input, Modal, Space, Typography } from "antd"
 import type { UserListItem } from "@/features/users/types"
 import { MAX_NAME_LENGTH } from "../../server/user-input"
 
@@ -81,3 +81,17 @@ export const RenameModal = ({ user, saving, onCancel, onSave }: RenameModalProps
     </Modal>
   )
 }
+
+// Campo de contraseña con "Generar", que la llena con una al azar
+export const PasswordField = ({ onGenerate }: { onGenerate: () => void }) => (
+  <Form.Item label="Contraseña" required>
+    <Space.Compact style={{ width: "100%" }}>
+      <Form.Item
+        name="password" noStyle
+        rules={[{ required: true, min: 8, message: "Al menos 8 caracteres" }]}>
+        <Input className="users-password-input" autoComplete="new-password" />
+      </Form.Item>
+      <Button icon={<ReloadOutlined />} onClick={onGenerate}>Generar</Button>
+    </Space.Compact>
+  </Form.Item>
+)

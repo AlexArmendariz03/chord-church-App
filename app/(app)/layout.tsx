@@ -6,6 +6,7 @@ import HeaderBar from "@/features/layout/client/components/header"
 import { SessionProvider } from "@/features/auth/client/session-provider"
 import { findChurchSafely } from "@/features/churches/server/church-queries"
 import { findAccountInfo } from "@/features/layout/server/theme-queries"
+import { touchIfStale } from "@/features/users/server/last-seen-queries"
 import { DisabledAccount } from "@/features/auth/client/components/disabled-account"
 import { AppTour } from "@/features/tour/client/app-tour"
 import { getSessionUser } from "@/shared/server/session"
@@ -20,6 +21,8 @@ export default async function AppLayout({ children }: PropsWithChildren) {
 
   // Una cuenta desactivada desde Usuarios ya no ve la app aunque su sesión siga vigente
   if (account?.active === false) return <DisabledAccount />
+  // Para Usuarios: quién entra y quién no
+  if (user && account) await touchIfStale(user, account.lastSeenAt)
 
   return (
     <SessionProvider

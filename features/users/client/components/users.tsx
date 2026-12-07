@@ -1,6 +1,6 @@
 "use client"
 
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons"
+import { PlusOutlined, SearchOutlined } from "@ant-design/icons"
 import { App, Button, Card, Empty, Form, Input, Modal, Select, Space, Typography } from "antd"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useSession } from "@/features/auth/client/session-provider"
@@ -11,7 +11,9 @@ import type { UserListItem } from "@/features/users/types"
 import { generatePassword } from "../../password"
 import { MAX_NAME_LENGTH } from "../../server/user-input"
 import { usersApiFor } from "../users-api"
-import { CredentialsModal, RenameModal, type Credentials } from "./user-dialogs"
+import { activityOf } from "@/features/users/last-seen"
+import { CredentialsModal, PasswordField, RenameModal, type Credentials } from "./user-dialogs"
+import { UsersActivity, type ActivityFilter } from "./users-activity"
 import { UserRow } from "./user-row"
 
 const { Paragraph, Title } = Typography
@@ -40,20 +42,6 @@ type NewUserValues = { username: string; name?: string; role: AssignableRole; pa
 const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
 type PasswordValues = { password: string }
 
-// Campo de contraseña con "Generar", que la llena con una al azar
-const PasswordField = ({ onGenerate }: { onGenerate: () => void }) => (
-  <Form.Item label="Contraseña" required>
-    <Space.Compact style={{ width: "100%" }}>
-      <Form.Item
-        name="password" noStyle
-        rules={[{ required: true, min: 8, message: "Al menos 8 caracteres" }]}>
-        <Input className="users-password-input" autoComplete="new-password" />
-      </Form.Item>
-      <Button icon={<ReloadOutlined />} onClick={onGenerate}>Generar</Button>
-    </Space.Compact>
-  </Form.Item>
-)
-
 type UsersProps = {
   // Con iglesia, administra los usuarios de esa iglesia dentro de su página (solo el master);
   // sin ella, es la página Usuarios con los de la iglesia de la sesión
@@ -77,6 +65,7 @@ const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
   // El usuario al que se le cambia el nombre
   const [renaming, setRenaming] = useState<UserListItem | null>(null)
   const [search, setSearch] = useState("")
+  const [activity, setActivity] = useState<ActivityFilter>("all")
   // Contraseña al azar con la que abren los formularios de crear y restablecer
   const [initialPassword, setInitialPassword] = useState("")
   const [newUserForm] = Form.useForm<NewUserValues>()
@@ -84,8 +73,10 @@ const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
 
   const visibleUsers = useMemo(() => {
     const query = normalize(search.trim())
-    return query ? users.filter(user => normalize(`${user.name ?? ""} ${user.username}`).includes(query)) : users
-  }, [search, users])
+    // Por último acceso solo se filtran las cuentas que pueden entrar
+    const byActivity = activity === "all" ? users : users.filter(user => user.active && activityOf(user.lastSeenAt) === activity)
+    return query ? byActivity.filter(user => normalize(`${user.name ?? ""} ${user.username}`).includes(query)) : byActivity
+  }, [activity, search, users])
 
   const loadUsers = useCallback(() =>
     usersApi.list()
@@ -213,6 +204,9 @@ const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
         </Card>
 
         <Card loading={loading}>
+          {users.length > 0 && <UsersActivity
+            users={users} value={activity}
+            onChange={setActivity} />}
           {users.length > 6 && (
             <Input
               allowClear prefix={<SearchOutlined />}
@@ -221,7 +215,7 @@ const Users = ({ church: targetChurch, onUserCreated }: UsersProps) => {
               className="users-search" />
           )}
           {users.length === 0 ? <Empty description="Todavía no hay usuarios" /> : visibleUsers.length === 0 ? (
-            <Empty description={`Nadie coincide con "${search.trim()}"`} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            <Empty description={search.trim() ? `Nadie coincide con "${search.trim()}"` : "Nadie en este grupo"} image={Empty.PRESENTED_IMAGE_SIMPLE} />
           ) : (
             <div className="list-panel">
               {visibleUsers.map(user => (

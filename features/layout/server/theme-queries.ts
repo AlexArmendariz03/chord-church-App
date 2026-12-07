@@ -15,11 +15,11 @@ export const findAccountTheme = async (user: SessionUser) => {
   }
 }
 
-// Lo que la app necesita de la cuenta en cada página: el tema, el nombre para saludar y si sigue
-// activa. null si el usuario ya no existe o la consulta falla (la página sigue sin esos datos).
+// Lo que la app necesita de la cuenta en cada página: el tema, el nombre para saludar, si sigue
+// activa y su último acceso (para guardarlo de nuevo si ya es viejo). null si el usuario ya no existe o la consulta falla (la página sigue sin esos datos).
 export const findAccountInfo = async (user: SessionUser) => {
   try {
-    return await prisma.user.findUnique({ where: sessionAccountWhere(user), select: { theme: true, name: true, active: true } })
+    return await prisma.user.findUnique({ where: sessionAccountWhere(user), select: { theme: true, name: true, active: true, lastSeenAt: true } })
   } catch (error) {
     console.error("No se pudo leer la cuenta", error)
     return null

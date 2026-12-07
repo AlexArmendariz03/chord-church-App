@@ -3,6 +3,7 @@
 import { EditOutlined, KeyOutlined, StopOutlined, UndoOutlined, UserOutlined } from "@ant-design/icons"
 import { Avatar, Button, Dropdown, Select, Tag, Tooltip, Typography } from "antd"
 import { ROLE_LABELS, ROLES, type AssignableRole, type Role } from "@/shared/auth/permissions"
+import { activityOf, lastSeenLabel } from "@/features/users/last-seen"
 import type { UserListItem } from "@/features/users/types"
 
 const { Text } = Typography
@@ -39,6 +40,7 @@ export const UserRow = ({ user, isMe, sessionRole, onChangeRole, onResetPassword
         <span className="users-row-identity">
           <Text strong>{user.name || user.username}</Text>
           {user.name && <Text type="secondary" className="users-row-username">{user.username}</Text>}
+          <Text type="secondary" className={`users-row-seen is-${activityOf(user.lastSeenAt)}`}>{lastSeenLabel(user.lastSeenAt)}</Text>
         </span>
         {isMe && <Text type="secondary">(tú)</Text>}
         {!user.active && <Tag>Desactivada</Tag>}

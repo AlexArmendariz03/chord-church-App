@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { parseServiceBody, type ServiceBody } from "@/features/services/server/service-input"
 import { createService, listServicesWithLyrics, listServiceSummaries } from "@/features/services/server/service-queries"
 import { errorResponse, forbidden, handle, unauthorized } from "@/shared/server/http"
+import { touchFromApi } from "@/features/users/server/last-seen-queries"
 import { requirePermission, requireUser } from "@/shared/server/session"
 
 // ?periodo=anteriores para los que ya pasaron; sin él, los próximos (incluido el que está en curso).
@@ -9,6 +10,9 @@ import { requirePermission, requireUser } from "@/shared/server/session"
 export async function GET(req: Request) {
   const user = await requireUser()
   if (!user) return unauthorized()
+
+  // La app móvil no pasa por el layout: su último acceso se guarda al cargar los servicios
+  await touchFromApi(user)
 
   const params = new URL(req.url).searchParams
   const period = params.get("periodo") === "anteriores" ? "past" : "upcoming"
