@@ -161,6 +161,35 @@
   white-space: nowrap;
 }
 
+// Una sección partida entre páginas: su nombre se repite arriba de la continuación. Mide
+// CONTINUED_LABEL_EM (paginate.ts): 0.55em de letra con 1.6 de alto, más 0.22em abajo.
+.lyrics-continued {
+  height: 0.88em;
+  margin-bottom: 0.22em;
+  color: var(--section-color);
+  font-size: 0.55em;
+  font-weight: 800;
+  line-height: 1.6;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+// Una estrofa con solo el nombre de una sección ("CORO (X4)") es una indicación de repetir, no una
+// sección vacía: va sin relleno, con borde punteado y en cursiva.
+.lyrics-stanza.is-cue .lyrics-section-label {
+  border: 1px dashed currentColor;
+  background: transparent;
+  font-style: italic;
+  letter-spacing: 0.08em;
+
+  &::before {
+    content: "↻ ";
+    font-style: normal;
+  }
+}
+
 .lyrics-section-chords {
   flex: 0 0 auto;
   color: var(--lyrics-chord);

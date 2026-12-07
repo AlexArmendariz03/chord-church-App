@@ -20,7 +20,7 @@ const WRAP_INDENT_EM = 0.8
 // Minimum horizontal drag (px) to treat a touch as "change page" instead of a tap or scroll
 const SWIPE_THRESHOLD = 60
 
-// Escritorio: como siempre, paginado y la letra se achica hasta que quepa el renglón más largo
+// Escritorio: paginado; la letra se achica hasta readableSize y, si un renglón ni así cabe, se parte
 const VARIANT_OPTIONS = {
   light: { minSize: 12, maxSize: 44, readableSize: 20, maxColumns: 3 },
   stage: { minSize: 12, maxSize: 64, readableSize: 22, maxColumns: 3 }
@@ -64,11 +64,23 @@ type LyricsPagerProps = {
 
 export type ParsedStanza = { units: Unit[]; kind: SectionKind | null }
 
-export const StanzaView = ({ stanza, from = 0, to }: { stanza: ParsedStanza; from?: number; to?: number }) => (
-  <div className={`lyrics-stanza ${stanza.kind ? `has-section is-${stanza.kind}` : ""} ${from > 0 ? "is-continued" : ""}`}>
-    {stanza.units.slice(from, to).map((unit, unitIndex) => (
-      <div key={from + unitIndex} className="lyrics-unit">
-        {unit.map((line, index) =>
+// Una estrofa que solo trae el nombre de una sección ("CORO (X4)", "Coro") es una indicación de
+// repetir, no una sección vacía: se ve distinta. Si una sección se parte entre páginas, la
+// continuación repite su nombre arriba ("Coro (cont.)"), con el alto que reserva paginate.ts.
+const sectionLabelOf = (stanza: ParsedStanza) => {
+  const first = stanza.units[0]?.[0]
+  return first?.type === "section" ? first.label : null
+}
+const isCueStanza = (stanza: ParsedStanza) => stanza.units.every(unit => unit.every(line => line.type === "section"))
+
+export const StanzaView = ({ stanza, from = 0, to }: { stanza: ParsedStanza; from?: number; to?: number }) => {
+  const sectionLabel = sectionLabelOf(stanza)
+  return (
+    <div className={`lyrics-stanza ${stanza.kind ? `has-section is-${stanza.kind}` : ""} ${from > 0 ? "is-continued" : ""} ${isCueStanza(stanza) ? "is-cue" : ""}`}>
+      {from > 0 && sectionLabel && <div className="lyrics-continued">{sectionLabel} (cont.)</div>}
+      {stanza.units.slice(from, to).map((unit, unitIndex) => (
+        <div key={from + unitIndex} className="lyrics-unit">
+          {unit.map((line, index) =>
           line.type === "section" ? (
             <div key={index} className="lyrics-section">
               <span className="lyrics-section-label">{line.label}</span>
@@ -98,10 +110,11 @@ export const StanzaView = ({ stanza, from = 0, to }: { stanza: ParsedStanza; fro
             <div key={index} className="lyrics-line">{line.text}</div>
           )
         )}
-      </div>
+        </div>
     ))}
-  </div>
-)
+    </div>
+  )
+}
 
 // Right edge of an element measured from the stanza's left edge (includes the accent bar padding)
 const rightEdge = (element: Element, stanzaLeft: number) => element.getBoundingClientRect().right - stanzaLeft
@@ -123,7 +136,8 @@ const measureStanza = (stanza: HTMLElement): StanzaMetrics => {
     const line = word.parentElement?.getBoundingClientRect().left ?? left
     return word.getBoundingClientRect().width + line - left + WRAP_INDENT_EM * REFERENCE_SIZE
   })
-  return { unitHeights, width: Math.max(0, ...lineWidths, ...sectionWidths), wordWidth: Math.max(0, ...wordWidths) }
+  const hasSection = Boolean(stanza.querySelector(".lyrics-unit:first-of-type .lyrics-section"))
+  return { unitHeights, width: Math.max(0, ...lineWidths, ...sectionWidths), wordWidth: Math.max(0, ...wordWidths), hasSection }
 }
 
 export const LyricsPager = ({
@@ -181,8 +195,9 @@ export const LyricsPager = ({
     return () => { cancelled = true }
   }, [stanzas])
 
+  // En escritorio la letra no baja del tamaño legible: si un renglón no cabe, se parte entre palabras
   const options = useMemo(() => viewport === "desktop"
-    ? { ...VARIANT_OPTIONS[variant], wrap: false }
+    ? VARIANT_OPTIONS[variant]
     : { ...VARIANT_OPTIONS[variant], ...TABLET_OPTIONS[variant], scrollWhenLong: true }, [variant, viewport])
   const fitBox = useMemo(
     () => (viewport === "desktop" ? box : { width: box.width, height: box.height * (1 - FIT_MARGIN) }),
@@ -210,7 +225,7 @@ export const LyricsPager = ({
 
   // Anchos a medir: cada tamaño que prueba autoFontSize y el que se ve (con A− / A+)
   const wrapWidths = useMemo(() => {
-    const candidates = viewport === "tablet" ? wrappingSizes(metrics, fitBox, options) : []
+    const candidates = viewport !== "phone" ? wrappingSizes(metrics, fitBox, options) : []
     return [...new Set([...candidates, ...(wraps ? [fontSize] : [])].map(wrapWidthAt))]
   }, [viewport, metrics, fitBox, options, wraps, fontSize, wrapWidthAt])
   const wrapKey = wrapWidths.join(",")

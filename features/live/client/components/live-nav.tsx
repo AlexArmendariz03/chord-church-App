@@ -23,28 +23,21 @@ type LiveNavProps = {
   // La página que sigue o lo que sigue en el servicio, para prepararse
   // Sin él (el dirigente en teléfono ya lo ve en su tarjeta) solo quedan los puntos
   upNext?: UpNext
-  // Vista del dirigente: un punto por pantalla (alabanzas, peticiones, anuncios) en vez de uno por alabanza
-  screenDots?: { count: number; active: number }
 }
 
-// Anterior / Siguiente under the lyrics, with a dot per song (and one per step of the leader's guide)
-export const LiveNav = ({ songs, activeSongId, guideSteps, guideStepIndex, guideAfterIndex, pageIndex, pageCount, canPrev, canNext, onPrev, onNext, upNext, screenDots
+// Abajo de la letra: < y > (Anterior y Siguiente), con un punto por alabanza (y uno por paso de la guía del dirigente)
+export const LiveNav = ({ songs, activeSongId, guideSteps, guideStepIndex, guideAfterIndex, pageIndex, pageCount, canPrev, canNext, onPrev, onNext, upNext
 }: LiveNavProps) => {
   const isGuideOpen = guideStepIndex !== null
   return (
     <div className="current-service-nav" data-tour="navegacion">
       <Button
         size="large" icon={<LeftOutlined />}
-        disabled={!canPrev} onClick={onPrev}
-        aria-label="Anterior">
-        Anterior
-      </Button>
+        className="current-service-nav-arrow" disabled={!canPrev}
+        onClick={onPrev} aria-label="Anterior" />
       <div className="current-service-nav-center">
         <div className="current-service-progress-dots" aria-hidden="true">
-          {screenDots && Array.from({ length: screenDots.count }, (_, index) => (
-            <span key={index} className={`current-service-progress-dot ${index === screenDots.active ? "is-active" : ""}`} />
-          ))}
-          {!screenDots && songs.map((serviceSong, index) => (
+          {songs.map((serviceSong, index) => (
             <Fragment key={serviceSong.id}>
               <span className={`current-service-progress-dot ${serviceSong.id === activeSongId && !isGuideOpen ? "is-active" : ""}`} />
               {index === guideAfterIndex && guideSteps.map((step, stepIndex) => (
@@ -63,9 +56,9 @@ export const LiveNav = ({ songs, activeSongId, guideSteps, guideStepIndex, guide
       )}
       <Button
         size="large" type="primary"
-        disabled={!canNext} onClick={onNext}>
-        Siguiente{pageIndex < pageCount - 1 && !isGuideOpen && <span className="current-service-nav-page-word">página</span>} <RightOutlined />
-      </Button>
+        icon={<RightOutlined />} className="current-service-nav-arrow"
+        disabled={!canNext} onClick={onNext}
+        aria-label={pageIndex < pageCount - 1 && !isGuideOpen ? "Siguiente página" : "Siguiente"} />
     </div>
   )
 }

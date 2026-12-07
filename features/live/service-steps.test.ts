@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { guideAfterIndexOf, guideStepsOf, nextPosition, prevPosition, tapZone, upNextOf, type LivePosition, type StepsContext } from "./service-steps"
+import {
+  guideAfterIndexOf, guideStepsOf, nextPosition, prevPosition, sequenceIndexOf, serviceSequence, tapZone, upNextOf,
+  type LivePosition, type StepsContext
+} from "./service-steps"
 
 // Cuatro alabanzas: 0 y 1 de júbilo, 2 de adoración y 3 la ofrenda. La guía va después de la 2.
 const CONTEXT: StepsContext = { songCount: 4, pageCount: 1, guideAfterIndex: 2, guideSteps: ["prayer", "announcements"] }
@@ -21,12 +24,6 @@ describe("guideStepsOf", () => {
     expect(guideStepsOf({ prayerGuide: "", announcements: undefined })).toEqual([])
   })
 
-  it("en la vista del dirigente las peticiones y los anuncios siempre tienen su pantalla, aunque vengan vacíos", () => {
-    expect(guideStepsOf({ prayerGuide: "Por la iglesia", announcements: "Ensayo el sábado" }, { always: true })).toEqual(["prayer", "announcements"])
-    expect(guideStepsOf({ prayerGuide: null, announcements: "Ensayo el sábado" }, { always: true })).toEqual(["prayer", "announcements"])
-    expect(guideStepsOf({ prayerGuide: " ", announcements: null }, { always: true })).toEqual(["prayer", "announcements"])
-    expect(guideStepsOf(null, { always: true })).toEqual([])
-  })
 })
 
 describe("guideAfterIndexOf", () => {
@@ -130,5 +127,29 @@ describe("upNextOf", () => {
     expect(upNextOf(at(1), at(2), context)).toEqual({ label: "Sigue · Ofrenda:", detail: "Alzaré mis ojos · C" })
     expect(upNextOf(at(1), at(1, 0, 0), context)).toEqual({ label: "Sigue:", detail: "Oración" })
     expect(upNextOf(at(2), null, context)).toEqual({ label: "Sigue:", detail: "Fin del servicio" })
+  })
+})
+
+describe("serviceSequence", () => {
+  const songs = [
+    { id: "s1", isOffering: false }, { id: "s2", isOffering: false }, { id: "s3", isOffering: false }, { id: "of", isOffering: true }
+  ]
+  const labels = (items: ReturnType<typeof serviceSequence<(typeof songs)[number]>>) =>
+    items.map(item => (item.kind === "song" ? item.song.id : item.step))
+
+  it("pone la oración y los anuncios después de la adoración, antes de la ofrenda", () => {
+    expect(labels(serviceSequence(songs, ["prayer", "announcements"]))).toEqual(["s1", "s2", "s3", "prayer", "announcements", "of"])
+  })
+
+  it("sin anuncios no hay paso de anuncios; sin guía, solo las alabanzas", () => {
+    expect(labels(serviceSequence(songs, ["prayer"]))).toEqual(["s1", "s2", "s3", "prayer", "of"])
+    expect(labels(serviceSequence(songs, []))).toEqual(["s1", "s2", "s3", "of"])
+  })
+
+  it("encuentra dónde va el dirigente", () => {
+    const sequence = serviceSequence(songs, ["prayer", "announcements"])
+    expect(sequenceIndexOf(sequence, { songId: "s2", guideStep: null })).toBe(1)
+    expect(sequenceIndexOf(sequence, { songId: "s3", guideStep: "announcements" })).toBe(4)
+    expect(sequenceIndexOf(sequence, { songId: "otra", guideStep: null })).toBe(-1)
   })
 })

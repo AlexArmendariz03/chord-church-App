@@ -20,7 +20,7 @@ const SUBTITLES: Record<Role, string> = {
   master: "Administra alabanzas, servicios y todo lo de la app.",
   leader: "Administra alabanzas y arma los próximos servicios.",
   musico: "Toca una alabanza para ensayarla en su tono y abre el servicio en vivo el día que toque.",
-  proyeccion: "Abre Proyectar el día del servicio: la letra sale grande y tú eliges qué alabanza se proyecta (o enciende Seguir al dirigente)."
+  proyeccion: "Abre Proyectar el día del servicio: el orden de las alabanzas en grande. Enciende Seguir al dirigente para marcar en cuál va."
 }
 
 const LEADER_SHORTCUTS = [

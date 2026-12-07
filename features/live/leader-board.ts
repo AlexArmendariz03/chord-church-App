@@ -1,5 +1,6 @@
 // La vista del dirigente: todas las alabanzas en una pantalla (júbilo y adoración en su propia lista,
-// la ofrenda aparte); "Siguiente" pasa a las peticiones y después a los anuncios.
+// la ofrenda aparte). Siguiente recorre el servicio en orden: al terminar la adoración pasa a la
+// oración y a los anuncios (si traen texto) y luego a la ofrenda.
 
 import type { GuideStep } from "./service-steps"
 
@@ -32,16 +33,5 @@ export const leaderBoardGroups = <Song extends { category: "jubilo" | "adoracion
   return groups.filter(group => group.items.length > 0)
 }
 
-// Las pantallas del dirigente, en orden: las alabanzas y luego cada paso de la guía
+// Lo que muestra la vista del dirigente: las alabanzas o un paso de la guía
 export type LeaderScreen = "songs" | GuideStep
-
-export const LEADER_SCREEN_LABELS: Record<LeaderScreen, string> = { songs: "Alabanzas", prayer: "Peticiones", announcements: "Anuncios" }
-
-export const leaderScreensOf = (guideSteps: GuideStep[]): LeaderScreen[] => ["songs", ...guideSteps]
-
-// Anterior / Siguiente en la vista del dirigente: de pantalla en pantalla, no de alabanza en alabanza.
-// null cuando ya no hay a dónde ir
-export const leaderScreenTo = (screens: LeaderScreen[], current: LeaderScreen, direction: "prev" | "next"): LeaderScreen | null => {
-  const target = screens.indexOf(current) + (direction === "next" ? 1 : -1)
-  return target >= 0 && target < screens.length ? screens[target] : null
-}
