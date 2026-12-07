@@ -15,6 +15,8 @@ export type ChurchChoice = { id: string; name: string }
 export type LoginResult =
   | { status: 200; message: string; user: { userId: number; username: string; role: Role; churchId: string } }
   | { status: 401; message: string }
+  // La contraseña es correcta pero la cuenta se desactivó desde Usuarios
+  | { status: 403; message: string }
   // Ese usuario y esa contraseña son de una cuenta en cada una de estas iglesias: hay que elegir
   | { status: 409; message: string; churches: ChurchChoice[] }
 
@@ -34,7 +36,7 @@ const WRONG = { status: 401, message: "Usuario o contraseña incorrectos" } as c
 export async function loginUser({ username, password, churchId }: LoginParams): Promise<LoginResult> {
   const candidates = await prisma.user.findMany({
     where: { username: username.trim().toLowerCase(), ...(churchId ? { churchId } : {}) },
-    select: { id: true, username: true, password: true, role: true, church: { select: { id: true, name: true } } },
+    select: { id: true, username: true, password: true, role: true, active: true, church: { select: { id: true, name: true } } },
     orderBy: { id: "asc" },
     take: MAX_CANDIDATES
   })
@@ -44,9 +46,15 @@ export async function loginUser({ username, password, churchId }: LoginParams): 
     return WRONG
   }
 
-  const matches = []
+  const passwordMatches = []
   for (const candidate of candidates) {
-    if (await bcrypt.compare(password, candidate.password)) matches.push(candidate)
+    if (await bcrypt.compare(password, candidate.password)) passwordMatches.push(candidate)
+  }
+  // Las cuentas desactivadas no entran; si solo esas coinciden se dice por qué, porque la persona
+  // ya demostró que es ella con su contraseña
+  const matches = passwordMatches.filter(match => match.active !== false)
+  if (passwordMatches.length > 0 && matches.length === 0) {
+    return { status: 403, message: "Tu cuenta está desactivada. Pide a quien administra los usuarios de tu iglesia que la active." }
   }
 
   if (matches.length === 1) {

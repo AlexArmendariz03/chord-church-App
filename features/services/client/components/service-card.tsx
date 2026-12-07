@@ -15,6 +15,8 @@ type ServiceCardProps = {
   // The first upcoming service: highlighted and with its songs open
   isNext?: boolean
   onOpen?: () => void
+  // Texto del botón que abre el servicio: "Abrir en vivo", o "Proyectar" para proyección
+  openLabel?: string
   // Leader only: shows the ⋮ menu
   onEdit?: () => void
   // Past services: start a new one with the same songs
@@ -40,14 +42,14 @@ const relativeLabel = (eventDate: string) => {
   return `En ${days} días`
 }
 
-export const ServiceCard = ({ service, isNext = false, onOpen, onEdit, onReuse, onDelete, onOpenSong }: ServiceCardProps) => {
+export const ServiceCard = ({ service, isNext = false, onOpen, openLabel = "Abrir en vivo", onEdit, onReuse, onDelete, onOpenSong }: ServiceCardProps) => {
   const { can } = useSession()
   // Sin En curso, esta lista es lo único que ve el usuario: todas las tarjetas van abiertas
   const [expanded, setExpanded] = useState(isNext || !can("goLive"))
   const date = dayjs(service.eventDate).locale("es")
   const songs = [...service.songs].sort((a, b) => a.position - b.position)
   const jubiloCount = songs.filter(s => s.category === "jubilo" && !s.isOffering).length
-  const adoracionCount = songs.filter(s => s.category === "adoracion").length
+  const adoracionCount = songs.filter(s => s.category === "adoracion" && !s.isOffering).length
   const offering = songs.find(s => s.isOffering)
   const status = relativeLabel(service.eventDate)
   const isSoon = status === "En curso" || status === "Hoy" || status === "Mañana"
@@ -150,7 +152,7 @@ export const ServiceCard = ({ service, isNext = false, onOpen, onEdit, onReuse, 
           <Button
             type={isNext ? "primary" : "default"} icon={<PlayCircleOutlined />}
             data-tour="abrir-en-vivo" onClick={onOpen}>
-            Abrir en vivo
+            {openLabel}
           </Button>
         )}
       </div>

@@ -25,4 +25,4 @@ export const CategoryTag = ({ category, count, offering = false }: CategoryTagPr
 export const YouthTag = () => <Tag color="magenta">Jóvenes</Tag>
 
 // Marks songs from the church's service songbook
-export const ServiceTag = () => <Tag color="cyan">Servicios</Tag>
+export const ServiceTag = () => <Tag color="cyan">Culto</Tag>

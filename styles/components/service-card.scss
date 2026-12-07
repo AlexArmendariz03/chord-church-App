@@ -198,6 +198,8 @@ $service-ofrenda: #f59e0b;
   margin: -4px -6px 0 0;
 }
 
+// En pantallas anchas la lista va en dos columnas (de arriba abajo, en el orden del servicio) para
+// no dejar media tarjeta vacía; en las angostas, una sola columna de hasta 640px
 .service-card-songs {
   max-width: 640px;
   margin: 0 18px 4px 106px;
@@ -343,6 +345,19 @@ $service-ofrenda: #f59e0b;
   padding: 0 8px;
   color: var(--app-text-faint);
   font-size: 13px;
+}
+
+@media (min-width: 1000px) {
+  .service-card-songs {
+    max-width: none;
+    columns: 2;
+    column-gap: 40px;
+    column-rule: 1px dashed $header-border;
+  }
+
+  .service-card-song {
+    break-inside: avoid;
+  }
 }
 
 @media (max-width: 576px) {

@@ -1,0 +1,119 @@
+// Proyectar (projector.tsx): la letra sin acordes, grande, blanca sobre negro para la pantalla del
+// templo. Arriba una barra para quien proyecta y abajo Anterior / Siguiente; en pantalla completa
+// solo se ve la letra.
+
+.projector {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: calc(100dvh - 96px);
+  padding: 16px 24px 20px;
+
+  &.is-loading,
+  &.is-empty {
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.projector-bar,
+.projector-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.projector-bar-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  min-width: 0;
+}
+
+.projector-service {
+  min-width: 220px;
+  max-width: 100%;
+}
+
+.projector-now {
+  color: var(--app-text-muted);
+  font-weight: 600;
+}
+
+.projector-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.projector-follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.projector-progress {
+  color: var(--app-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+// Lo que ve la gente: siempre negro con letra blanca, sin importar el tema de la app
+.projector-stage {
+  --lyrics-text: #ffffff;
+  --lyrics-chord: #fbbf24;
+  --section-verse: rgba(255, 255, 255, 0.55);
+  --section-chorus: #7dd3fc;
+  --section-bridge: #c4b5fd;
+  --section-instrumental: #5eead4;
+
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: clamp(12px, 3vw, 40px);
+  border-radius: 16px;
+  background: #000000;
+  color: var(--lyrics-text);
+
+  .lyrics-viewer {
+    flex: 1 1 auto;
+  }
+
+  // En la pantalla del templo la letra va al centro, no pegada arriba
+  .lyrics-page {
+    align-items: center;
+  }
+
+  &:fullscreen {
+    border-radius: 0;
+    padding: 4vh 5vw;
+  }
+}
+
+.projector-blank {
+  flex: 1;
+  background: #000000;
+}
+
+@media (max-width: 575.98px) {
+  .projector {
+    height: calc(100dvh - 72px);
+    padding: 12px;
+  }
+
+  .projector-nav .ant-btn {
+    flex: 1;
+  }
+
+  .projector-progress {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+}

@@ -17,6 +17,8 @@ type ClosingGuideProps = {
   onNavigate: (direction: "prev" | "next") => void
   // Stage only: tapping the middle shows or hides the controls, like tapping the lyrics
   onCenterTap?: () => void
+  // Proyectar: la guía se ve en la pantalla del templo, sin el aviso de que es solo del dirigente
+  forProjection?: boolean
 }
 
 // Con 4 puntos o más la guía se reparte en dos columnas (en pantallas anchas)
@@ -52,7 +54,7 @@ export const GuideLines = ({ lines, numbered }: { lines: GuideLine[]; numbered: 
 const STEP_TITLES: Record<GuideStep, string> = { prayer: "Momento de oración", announcements: "Anuncios" }
 
 // What the leader says once the worship set is over: first the prayer, then the announcements
-export const ClosingGuide = ({ step, text, variant, sideTaps, onNavigate, onCenterTap }: ClosingGuideProps) => {
+export const ClosingGuide = ({ step, text, variant, sideTaps, onNavigate, onCenterTap, forProjection = false }: ClosingGuideProps) => {
   const lines = toGuideLines(text)
   const inColumns = lines.filter(line => line.type === "item").length >= COLUMNS_FROM_ITEMS
   const sectionRef = useRef<HTMLElement>(null)
@@ -80,9 +82,11 @@ export const ClosingGuide = ({ step, text, variant, sideTaps, onNavigate, onCent
       className={`closing-guide is-${variant} is-${step}`} aria-label={STEP_TITLES[step]}
       onClick={event => handleSideTap(event, { sideTaps, onNavigate, onCenterTap })}>
       <div className={`closing-guide-content ${inColumns ? "is-columns" : ""}`}>
-        <span className="closing-guide-eyebrow">
-          {step === "announcements" && <NotificationOutlined />} Solo dirigente · Antes de la ofrenda
-        </span>
+        {!forProjection && (
+          <span className="closing-guide-eyebrow">
+            {step === "announcements" && <NotificationOutlined />} Solo dirigente · Antes de la ofrenda
+          </span>
+        )}
         <h2 className="closing-guide-title">{STEP_TITLES[step]}</h2>
         <GuideLines lines={lines} numbered={step === "prayer"} />
       </div>

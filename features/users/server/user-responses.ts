@@ -31,7 +31,7 @@ export const createUserResponse = (churchId: string, req: Request) =>
     }
   }, { failed: "Error al crear el usuario" })
 
-// Cambia el rol o restablece la contraseña de un usuario de esa iglesia
+// Cambia el nombre, el rol, la contraseña o si está activa una cuenta de esa iglesia
 export const updateUserResponse = (churchId: string, sessionUser: SessionUser, rawId: string, req: Request) =>
   handle(async () => {
     const id = Number(rawId)
@@ -41,9 +41,17 @@ export const updateUserResponse = (churchId: string, sessionUser: SessionUser, r
 
     const target = await findUser(churchId, id)
     if (!target) return errorResponse(NOT_FOUND, 404)
+    // Las cuentas master solo las toca otro master (el dirigente administra a los de su iglesia)
+    if (target.role === "master" && sessionUser.role !== "master") {
+      return errorResponse("Solo un master puede cambiar una cuenta master", 403)
+    }
+    const isMe = isSessionAccount(sessionUser, { ...target, churchId })
     // Quitarse el rol a uno mismo dejaría la app sin quien administre usuarios
-    if (isSessionAccount(sessionUser, { ...target, churchId }) && parsed.data.role && parsed.data.role !== target.role) {
+    if (isMe && parsed.data.role && parsed.data.role !== target.role) {
       return errorResponse("No puedes cambiar tu propio rol", 400)
+    }
+    if (isMe && parsed.data.active === false) {
+      return errorResponse("No puedes desactivar tu propia cuenta", 400)
     }
     // Un master solo cambia de rol con el script create-user
     if (target.role === "master" && parsed.data.role) {

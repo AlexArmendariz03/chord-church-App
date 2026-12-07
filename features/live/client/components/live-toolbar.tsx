@@ -1,6 +1,6 @@
 "use client"
 
-import { EllipsisOutlined, ExpandOutlined, OrderedListOutlined, ReadOutlined } from "@ant-design/icons"
+import { CheckOutlined, EllipsisOutlined, ExpandOutlined, OrderedListOutlined, ReadOutlined } from "@ant-design/icons"
 import { Button, Dropdown, Segmented, Space, Switch, Typography, type MenuProps } from "antd"
 import { formatSemitones, transposeKey } from "@/shared/lyrics/transpose"
 import type { ViewportClass } from "../hooks/use-viewport-class"
@@ -27,9 +27,11 @@ type LiveToolbarProps = {
   onDecreaseFont: () => void
   onIncreaseFont: () => void
   onEnterStage: () => void
+  // Músicos: seguir solos a la alabanza en la que va el dirigente (sin él, no hay a quién seguir)
+  follow?: { on: boolean; onToggle: (on: boolean) => void }
 }
 
-type MenuKey = "decrease" | "increase" | "stage"
+type MenuKey = "decrease" | "increase" | "stage" | "follow"
 
 // Key, chords, font size and full screen, above the lyrics. En el teléfono va en una sola fila
 // (tono, acordes y "⋯" con el tamaño de letra y pantalla completa); en teléfono y tableta, el
@@ -51,7 +53,8 @@ export const LiveToolbar = ({
   canIncreaseFont,
   onDecreaseFont,
   onIncreaseFont,
-  onEnterStage
+  onEnterStage,
+  follow
 }: LiveToolbarProps) => {
   const isTransposed = semitones !== 0
   const isPhone = viewport === "phone"
@@ -102,9 +105,14 @@ export const LiveToolbar = ({
           { key: "increase", label: "A+  Letra más grande", disabled: !canIncreaseFont }
         ]
         : []),
+      ...(follow
+        ? [{ key: "follow", label: "Seguir al dirigente", icon: follow.on ? <CheckOutlined /> : <span className="current-service-menu-blank" /> }]
+        : []),
       { key: "stage", label: "Pantalla completa", icon: <ExpandOutlined /> }
     ]
-    const actions: Record<MenuKey, () => void> = { decrease: onDecreaseFont, increase: onIncreaseFont, stage: onEnterStage }
+    const actions: Record<MenuKey, () => void> = {
+      decrease: onDecreaseFont, increase: onIncreaseFont, stage: onEnterStage, follow: () => follow?.onToggle(!follow.on)
+    }
 
     const moreMenu = (
       <Dropdown
@@ -148,6 +156,14 @@ export const LiveToolbar = ({
             onClick={onToggleLeaderView}>
             {isLeaderView ? "Ver letras" : "Vista del dirigente"}
           </Button>
+        )}
+        {follow && (
+          <label className="current-service-chords-toggle" data-tour="seguir-dirigente">
+            <Switch
+              size="small" checked={follow.on}
+              onChange={follow.onToggle} />
+            Seguir al dirigente
+          </label>
         )}
         {!isLeaderView && (
           <>

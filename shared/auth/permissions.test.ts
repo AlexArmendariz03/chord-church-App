@@ -3,7 +3,7 @@ import { can, isAssignableRole, isRole, ROLES } from "./permissions"
 
 describe("can", () => {
   it("el master tiene todos los permisos", () => {
-    const permissions = ["viewSongs", "manageSongs", "manageServices", "goLive", "leadService", "seeKeys", "manageUsers", "manageChurches"] as const
+    const permissions = ["viewSongs", "manageSongs", "manageServices", "goLive", "leadService", "seeKeys", "manageUsers", "projectLyrics", "manageChurches"] as const
     permissions.forEach(permission => expect(can("master", permission)).toBe(true))
   })
 
@@ -29,7 +29,8 @@ describe("can", () => {
 
   it("solo el master administra usuarios", () => {
     expect(can("master", "manageUsers")).toBe(true)
-    expect(can("leader", "manageUsers")).toBe(false)
+    // El dirigente administra los usuarios de su iglesia (sin tocar las cuentas master)
+    expect(can("leader", "manageUsers")).toBe(true)
     expect(can("musico", "manageUsers")).toBe(false)
     expect(can("proyeccion", "manageUsers")).toBe(false)
   })
@@ -62,5 +63,13 @@ describe("isAssignableRole", () => {
     expect(isAssignableRole("musico")).toBe(true)
     expect(isAssignableRole("proyeccion")).toBe(true)
     expect(isAssignableRole("admin")).toBe(false)
+  })
+
+  it("proyección solo proyecta la letra; el dirigente y el master también pueden", () => {
+    expect(can("proyeccion", "projectLyrics")).toBe(true)
+    expect(can("leader", "projectLyrics")).toBe(true)
+    expect(can("master", "projectLyrics")).toBe(true)
+    expect(can("musico", "projectLyrics")).toBe(false)
+    expect(can("proyeccion", "goLive")).toBe(false)
   })
 })
