@@ -35,7 +35,7 @@ export type Permission =
   // Crear usuarios, cambiarles el nombre y el rol, restablecer su contraseña y desactivarlos (página
   // Usuarios), en su iglesia. Las cuentas master solo las toca otro master.
   | "manageUsers"
-  // Abrir Proyectar: la letra grande, sin acordes, siguiendo al dirigente (para la pantalla del templo)
+  // Abrir Proyectar: el orden del servicio en grande, siguiendo al dirigente (para la pantalla del templo)
   | "projectLyrics"
   // Crear y renombrar iglesias, y entrar a cualquiera de ellas (página Iglesias)
   | "manageChurches"

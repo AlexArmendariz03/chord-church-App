@@ -21,7 +21,7 @@ const ROLE_DESCRIPTIONS: Record<Role, string> = {
   master: "Todas las iglesias, con sus usuarios",
   leader: "Alabanzas, servicios y En curso con la vista del dirigente",
   musico: "Ver servicios y alabanzas, y seguir En curso con acordes",
-  proyeccion: "Proyectar la letra en la pantalla, siguiendo al dirigente"
+  proyeccion: "Proyectar el orden del servicio; puede seguir al dirigente si lo enciende"
 }
 
 const ROLE_OPTIONS_WITH_HELP = ASSIGNABLE_ROLES.map(role => ({

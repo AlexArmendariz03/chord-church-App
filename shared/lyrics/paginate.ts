@@ -9,10 +9,14 @@ export const COLUMN_GAP_EM = 2
 // A stanza only splits across columns if each side keeps at least this many units,
 // so nobody reads a lone line at the bottom of a column
 const MIN_UNITS_PER_SIDE = 2
+// Cuando una sección se parte, su continuación repite el nombre ("Coro (cont.)") en una etiqueta
+// chica arriba: este es su alto, en em (igual que .lyrics-continued en lyrics.scss)
+export const CONTINUED_LABEL_EM = 1.1
 
 // width: el renglón más ancho sin partir. wordWidth: lo más ancho que no se puede partir (una
 // palabra con sus acordes); en una caja angosta, como un teléfono, los renglones se parten hasta ahí.
-export type StanzaMetrics = { unitHeights: number[]; width: number; wordWidth?: number }
+// hasSection: empieza con el nombre de una sección; si se parte, la continuación lo repite.
+export type StanzaMetrics = { unitHeights: number[]; width: number; wordWidth?: number; hasSection?: boolean }
 
 // A run of consecutive units of one stanza shown in a column
 export type Fragment = { stanza: number; from: number; to: number }
@@ -56,11 +60,13 @@ const layoutAt = (metrics: StanzaMetrics[], box: Box, fontSize: number, maxColum
     while (from < heights.length) {
       const rest = heights.slice(from)
       const lead = column.length ? gap : 0
-      const space = box.height - used - lead
+      // La continuación de una sección lleva arriba su nombre repetido
+      const label = from > 0 && metric.hasSection ? CONTINUED_LABEL_EM * fontSize : 0
+      const space = box.height - used - lead - label
 
       if (sum(rest) <= space) {
         column.push({ stanza, from, to: heights.length })
-        used += lead + sum(rest)
+        used += lead + label + sum(rest)
         break
       }
 
@@ -72,6 +78,7 @@ const layoutAt = (metrics: StanzaMetrics[], box: Box, fontSize: number, maxColum
       const splitKeepsBothSides = fit >= MIN_UNITS_PER_SIDE && rest.length - fit >= MIN_UNITS_PER_SIDE
       if (fit > 0 && (splitKeepsBothSides || tallerThanColumn)) {
         column.push({ stanza, from, to: from + fit })
+        used += lead + label + sum(rest.slice(0, fit))
         from += fit
       } else if (!column.length) {
         // Empty column and still nothing fits: place one unit and let it overflow

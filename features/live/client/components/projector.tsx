@@ -1,8 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
-import { EyeInvisibleOutlined, EyeOutlined, FullscreenExitOutlined, FullscreenOutlined, LeftOutlined, RightOutlined } from "@ant-design/icons"
-import { App, Button, Empty, Select, Spin, Switch, Tooltip } from "antd"
+import { useEffect, useRef, useState } from "react"
+import { FullscreenExitOutlined, FullscreenOutlined } from "@ant-design/icons"
+import { App, Button, Empty, Select, Spin, Switch } from "antd"
 import { useRouter, useSearchParams } from "next/navigation"
 import { servicesApi } from "@/features/services/client/services-api"
 import type { ServiceWithSongs } from "@/features/services/types"
@@ -10,38 +10,38 @@ import { errorMessage } from "@/shared/client/api"
 import { formatServiceDate } from "@/shared/utils/dates"
 import { LIVE_GUIDE_STEPS } from "../../live-position"
 import { pickCurrentService } from "../../pick-current-service"
-import type { GuideStep } from "../../service-steps"
+import { GUIDE_STEP_LABELS, guideStepsOf, sequenceIndexOf, serviceSequence, type GuideStep, type SequenceItem } from "../../service-steps"
 import { useFollowLeader } from "../hooks/use-live-sync"
-import { useServiceNavigation } from "../hooks/use-service-navigation"
-import { useViewportClass } from "../hooks/use-viewport-class"
 import { useWakeLock } from "../hooks/use-wake-lock"
-import { ClosingGuide } from "./closing-guide"
-import { LyricsPager, type LyricsLayoutInfo } from "./lyrics-pager"
 
 const SERVICE_QUERY_PARAM = "servicio"
-const NO_GUIDE: GuideStep[] = []
-const NO_TRANSPOSE_SEMITONES = 0
+// Con más elementos la lista pasa a dos columnas para que quepa en una sola pantalla
+const ONE_COLUMN_MAX = 8
 
-// Proyectar: la letra grande, sin acordes, sobre fondo oscuro, para la pantalla del templo. Quien
-// proyecta elige la alabanza; si enciende "Seguir al dirigente", la pantalla va sola a la alabanza
-// del dirigente y, si abre la guía, a las peticiones o los anuncios. Quien proyecta
-// pasa las páginas con Siguiente, las flechas o un control de presentaciones, y puede poner la
-// pantalla en negro (tecla B) entre alabanzas.
+type ServiceSong = ServiceWithSongs["songs"][number]
+
+const typeLabel = (song: ServiceSong) => (song.isOffering ? "Ofrenda" : song.category === "jubilo" ? "Júbilo" : "Adoración")
+const typeClass = (song: ServiceSong) => (song.isOffering ? "ofrenda" : song.category)
+
+const statusOf = (index: number, current: number) =>
+  current < 0 ? "upcoming" : index < current ? "done" : index === current ? "current" : index === current + 1 ? "next" : "upcoming"
+
+const STATUS_LABELS: Record<string, string> = { current: "Ahora", next: "Sigue" }
+
+// Proyectar: el orden del servicio en grande para la pantalla del templo (la letra la proyecta otro
+// programa). Es independiente: no cambia con el dirigente. Si se enciende "Seguir al dirigente", marca lo que se está tocando ("Ahora"), lo que sigue ("Sigue")
+// y atenúa lo que ya pasó, tomando la posición que comparte el dirigente.
 const Projector = () => {
   const router = useRouter()
   const { message } = App.useApp()
   const requestedServiceId = useSearchParams().get(SERVICE_QUERY_PARAM)
   const [services, setServices] = useState<ServiceWithSongs[]>([])
   const [loading, setLoading] = useState(true)
-  const [layout, setLayout] = useState<LyricsLayoutInfo>({ pageCount: 1, fontSize: 48, autoSize: 48 })
-  // Independiente: no cambia con el dirigente hasta que se encienda "Seguir al dirigente"
   const [following, setFollowing] = useState(false)
-  // El paso de la guía que abrió el dirigente; quien proyecta lo cierra al pasar de página
-  const [guideStep, setGuideStep] = useState<GuideStep | null>(null)
-  const [blank, setBlank] = useState(false)
+  // Dónde va el dirigente, según lo último que compartió
+  const [leaderAt, setLeaderAt] = useState<{ songId: string | null; guideStep: GuideStep | null } | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
-  const viewport = useViewportClass()
 
   useEffect(() => {
     servicesApi.upcomingWithLyrics()
@@ -51,45 +51,11 @@ const Projector = () => {
   }, [message])
 
   const service = pickCurrentService(services, requestedServiceId)
-  const songs = service?.songs ?? []
-  const { activeSong, activeIndex, pageIndex, setPageIndex, navigate, selectSong, canNext, canPrev } =
-    useServiceNavigation(songs, { guideSteps: NO_GUIDE, pageCount: layout.pageCount })
-
   useWakeLock(Boolean(service))
 
   useFollowLeader(service?.id, following, position => {
-    if (position.songId && position.songId !== activeSong?.id && songs.some(song => song.id === position.songId)) {
-      selectSong(position.songId)
-    }
-    setGuideStep(position.guideStep === null ? null : LIVE_GUIDE_STEPS[position.guideStep] ?? null)
+    setLeaderAt({ songId: position.songId, guideStep: position.guideStep === null ? null : LIVE_GUIDE_STEPS[position.guideStep] ?? null })
   })
-
-  // Pasar de página (o de alabanza) cierra la guía y quita la pantalla en negro
-  const move = (direction: "prev" | "next") => {
-    setBlank(false)
-    if (guideStep) setGuideStep(null)
-    else navigate(direction)
-  }
-
-  const handleLayout = useCallback((info: LyricsLayoutInfo) => {
-    setLayout(info)
-    setPageIndex(current => Math.min(current, info.pageCount - 1))
-  }, [setLayout, setPageIndex])
-
-  // Flechas, Re Pág / Av Pág (controles de presentaciones) y la tecla B para la pantalla en negro
-  const onKey = useEffectEvent(move)
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return
-      if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(event.key)) onKey("next")
-      else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(event.key)) onKey("prev")
-      else if (event.key.toLowerCase() === "b" || event.key === ".") setBlank(current => !current)
-      else return
-      event.preventDefault()
-    }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [])
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
@@ -102,84 +68,78 @@ const Projector = () => {
     else stageRef.current?.requestFullscreen().catch(() => {})
   }
 
+  const toggleFollowing = (on: boolean) => {
+    setFollowing(on)
+    if (!on) setLeaderAt(null)
+  }
+
   if (loading) return <div className="projector is-loading"><Spin size="large" /></div>
-  if (!service || !activeSong) {
+  if (!service || service.songs.length === 0) {
     return (
       <div className="projector is-empty">
-        <Empty description="No hay un servicio próximo con alabanzas para proyectar" />
+        <Empty description="No hay un servicio próximo con alabanzas" />
       </div>
     )
   }
 
-  const guideText = guideStep === "prayer" ? service.prayerGuide : service.announcements
+  const sequence = serviceSequence(service.songs, guideStepsOf(service))
+  const current = following && leaderAt ? sequenceIndexOf(sequence, leaderAt) : -1
+  const columns = sequence.length > ONE_COLUMN_MAX ? 2 : 1
+  const rows = Math.ceil(sequence.length / columns)
+
+  const renderItem = (item: SequenceItem<ServiceSong>, index: number) => {
+    const status = statusOf(index, current)
+    return (
+      <li
+        key={item.kind === "song" ? item.song.id : item.step}
+        className={`projector-item is-${status} ${item.kind === "song" ? `is-${typeClass(item.song)}` : "is-guide"}`}
+        aria-current={status === "current" ? "true" : undefined}>
+        <span className="projector-item-number">{item.kind === "song" ? item.song.position : "•"}</span>
+        <span className="projector-item-name">
+          {item.kind === "song" ? item.song.song.name : GUIDE_STEP_LABELS[item.step]}
+          {STATUS_LABELS[status] && <span className="projector-item-status">{STATUS_LABELS[status]}</span>}
+        </span>
+        {item.kind === "song" && <span className="projector-item-type">{typeLabel(item.song)}</span>}
+      </li>
+    )
+  }
 
   return (
-    <div className={`projector ${isFullscreen ? "is-fullscreen" : ""}`}>
+    <div className="projector">
       <div className="projector-bar">
-        <div className="projector-bar-info">
-          {services.length > 1 ? (
-            <Select
-              size="small" value={service.id}
-              aria-label="Servicio" className="projector-service"
-              onChange={id => router.replace(`/proyectar?${SERVICE_QUERY_PARAM}=${id}`)}
-              options={services.map(item => ({ value: item.id, label: `${item.title} · ${formatServiceDate(item.eventDate)}` }))} />
-          ) : <strong>{service.title}</strong>}
-          <span className="projector-now">{guideStep ? (guideStep === "prayer" ? "Peticiones" : "Anuncios") : `${activeSong.position}. ${activeSong.song.name}`}</span>
-        </div>
+        {services.length > 1 ? (
+          <Select
+            value={service.id} aria-label="Servicio"
+            className="projector-service"
+            onChange={id => router.replace(`/proyectar?${SERVICE_QUERY_PARAM}=${id}`)}
+            options={services.map(item => ({ value: item.id, label: `${item.title} · ${formatServiceDate(item.eventDate)}` }))} />
+        ) : <span />}
         <div className="projector-bar-actions">
           <label className="projector-follow" data-tour="proyectar-seguir">
             <Switch
               size="small" checked={following}
-              onChange={setFollowing} />
+              onChange={toggleFollowing} />
             Seguir al dirigente
           </label>
-          <Tooltip title="Tecla B">
-            <Button
-              data-tour="proyectar-negro" icon={blank ? <EyeOutlined /> : <EyeInvisibleOutlined />}
-              onClick={() => setBlank(current => !current)}>
-              {blank ? "Mostrar" : "Pantalla en negro"}
-            </Button>
-          </Tooltip>
           <Button
-            data-tour="proyectar-completa"
-            type="primary" icon={isFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
-            onClick={toggleFullscreen}>
+            data-tour="proyectar-completa" type="primary"
+            icon={isFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />} onClick={toggleFullscreen}>
             {isFullscreen ? "Salir" : "Pantalla completa"}
           </Button>
         </div>
       </div>
 
-      <div className="projector-stage" ref={stageRef}>
-        {blank ? <div className="projector-blank" aria-label="Pantalla en negro" /> : guideStep ? (
-          <ClosingGuide
-            step={guideStep} text={guideText}
-            variant="stage" sideTaps
-            onNavigate={move} forProjection />
-        ) : (
-          <LyricsPager
-            lyrics={activeSong.song.lyrics} showChords={false}
-            transpose={{ semitones: NO_TRANSPOSE_SEMITONES, key: activeSong.song.key }}
-            fontOffset={0} pageIndex={pageIndex}
-            variant="stage" viewport={viewport === "phone" ? "tablet" : viewport}
-            onLayout={handleLayout} onNavigate={move}
-            sideTaps />
-        )}
-      </div>
-
-      <div className="projector-nav">
-        <Button
-          icon={<LeftOutlined />} disabled={!guideStep && !canPrev}
-          onClick={() => move("prev")}>
-          Anterior
-        </Button>
-        <span className="projector-progress">
-          {guideStep ? "Siguiente regresa a la letra" : `Alabanza ${activeIndex + 1} de ${songs.length} · Página ${pageIndex + 1} de ${layout.pageCount}`}
-        </span>
-        <Button
-          type="primary" disabled={!guideStep && !canNext}
-          onClick={() => move("next")}>
-          Siguiente <RightOutlined />
-        </Button>
+      {/* Lo que ve la gente: siempre cabe en una pantalla (la letra se ajusta al alto y al ancho) */}
+      <div
+        className="projector-stage" ref={stageRef}
+        style={{ "--projector-rows": rows, "--projector-columns": columns } as React.CSSProperties}>
+        <header className="projector-heading">
+          <h1 className="projector-title">{service.title}</h1>
+          <span className="projector-date">{formatServiceDate(service.eventDate)}</span>
+        </header>
+        <ol className={`projector-list ${columns > 1 ? "is-two-columns" : ""}`}>
+          {sequence.map(renderItem)}
+        </ol>
       </div>
     </div>
   )

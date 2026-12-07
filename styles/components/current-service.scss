@@ -232,6 +232,14 @@
   }
 }
 
+// < y >: solo la flecha, con área táctil amplia para tocarlas sin ver
+.current-service-nav .current-service-nav-arrow {
+  width: 64px;
+  min-width: 64px;
+  height: 48px;
+  font-size: 20px;
+}
+
 .current-service-nav-center {
   display: flex;
   flex-direction: column;

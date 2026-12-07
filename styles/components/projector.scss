@@ -1,6 +1,6 @@
-// Proyectar (projector.tsx): la letra sin acordes, grande, blanca sobre negro para la pantalla del
-// templo. Arriba una barra para quien proyecta y abajo Anterior / Siguiente; en pantalla completa
-// solo se ve la letra.
+// Proyectar (projector.tsx): el orden del servicio en grande, blanco sobre negro, para la pantalla
+// del templo. La letra la proyecta otro programa; aquí solo va qué se toca y en qué orden. Arriba
+// una barra para quien proyecta; en pantalla completa solo se ve la lista.
 
 .projector {
   display: flex;
@@ -16,8 +16,7 @@
   }
 }
 
-.projector-bar,
-.projector-nav {
+.projector-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -25,22 +24,9 @@
   gap: 10px 16px;
 }
 
-.projector-bar-info {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  min-width: 0;
-}
-
 .projector-service {
-  min-width: 220px;
+  min-width: 240px;
   max-width: 100%;
-}
-
-.projector-now {
-  color: var(--app-text-muted);
-  font-weight: 600;
 }
 
 .projector-bar-actions {
@@ -57,48 +43,148 @@
   cursor: pointer;
 }
 
-.projector-progress {
-  color: var(--app-text-muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-// Lo que ve la gente: siempre negro con letra blanca, sin importar el tema de la app
+// Siempre negro con letra blanca, sin importar el tema de la app. El tamaño sale del alto y el ancho
+// de la pantalla y del número de renglones, para que la lista entera quepa sin desplazarse.
 .projector-stage {
-  --lyrics-text: #ffffff;
-  --lyrics-chord: #fbbf24;
-  --section-verse: rgba(255, 255, 255, 0.55);
-  --section-chorus: #7dd3fc;
-  --section-bridge: #c4b5fd;
-  --section-instrumental: #5eead4;
+  --projector-text: #ffffff;
+  --projector-muted: rgba(255, 255, 255, 0.55);
+  --projector-accent: #fbbf24;
+  --projector-jubilo: #4ade80;
+  --projector-adoracion: #c4b5fd;
+  --projector-ofrenda: #fbbf24;
+  --projector-guide: #7dd3fc;
+  --projector-size: min(calc(64cqh / (var(--projector-rows) + 1.6) / 1.5), calc(80cqw / var(--projector-columns) / 16), 64px);
 
-  position: relative;
+  container-type: size;
   display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
+  gap: calc(var(--projector-size) * 0.6);
   min-height: 0;
-  padding: clamp(12px, 3vw, 40px);
+  padding: clamp(16px, 4cqh, 48px) clamp(16px, 5cqw, 80px);
   border-radius: 16px;
   background: #000000;
-  color: var(--lyrics-text);
-
-  .lyrics-viewer {
-    flex: 1 1 auto;
-  }
-
-  // En la pantalla del templo la letra va al centro, no pegada arriba
-  .lyrics-page {
-    align-items: center;
-  }
+  color: var(--projector-text);
+  overflow: hidden;
 
   &:fullscreen {
     border-radius: 0;
-    padding: 4vh 5vw;
   }
 }
 
-.projector-blank {
-  flex: 1;
-  background: #000000;
+.projector-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2em 0.8em;
+  font-size: calc(var(--projector-size) * 1.1);
+}
+
+.projector-title {
+  margin: 0;
+  color: inherit;
+  font-size: 1em;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.projector-date {
+  color: var(--projector-muted);
+  font-size: 0.6em;
+  font-weight: 600;
+}
+
+.projector-list {
+  display: grid;
+  grid-auto-rows: min-content;
+  gap: calc(var(--projector-size) * 0.35) calc(var(--projector-size) * 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--projector-size);
+
+  // De arriba abajo y luego a la segunda columna, en el orden del servicio
+  &.is-two-columns {
+    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--projector-rows), min-content);
+  }
+}
+
+.projector-item {
+  --item-accent: var(--projector-muted);
+
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.15em 0.4em;
+  border: 2px solid transparent;
+  border-radius: 0.35em;
+  line-height: 1.25;
+  transition: opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+
+  &.is-jubilo { --item-accent: var(--projector-jubilo); }
+  &.is-adoracion { --item-accent: var(--projector-adoracion); }
+  &.is-ofrenda { --item-accent: var(--projector-ofrenda); }
+  &.is-guide { --item-accent: var(--projector-guide); }
+
+  // Lo que ya pasó se atenúa; lo que se toca resalta y lo que sigue lleva un borde punteado
+  &.is-done {
+    opacity: 0.35;
+  }
+
+  &.is-current {
+    border-color: var(--projector-accent);
+    background: color-mix(in srgb, var(--projector-accent) 18%, transparent);
+  }
+
+  &.is-next {
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--projector-text) 45%, transparent);
+  }
+}
+
+.projector-item-number {
+  color: var(--item-accent);
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.projector-item-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15em 0.5em;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.projector-item-status {
+  padding: 0.1em 0.45em;
+  border-radius: 999px;
+  background: var(--projector-accent);
+  color: #000000;
+  font-size: 0.45em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  .is-next & {
+    background: transparent;
+    border: 1px solid currentColor;
+    color: var(--projector-text);
+  }
+}
+
+.projector-item-type {
+  color: var(--item-accent);
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 @media (max-width: 575.98px) {
@@ -107,13 +193,14 @@
     padding: 12px;
   }
 
-  .projector-nav .ant-btn {
-    flex: 1;
-  }
-
-  .projector-progress {
-    order: -1;
+  .projector-bar-actions {
     width: 100%;
-    text-align: center;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projector-item {
+    transition: none;
   }
 }

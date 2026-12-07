@@ -29,10 +29,10 @@ type LeaderBoardProps = {
 
 const STATUS_LABELS: Partial<Record<BoardStatus, string>> = { current: "Ahora", next: "Sigue" }
 
-// Toma el lugar de la letra para el dirigente, que dirige y no toca. Tres pantallas: en la primera
-// todas las alabanzas juntas (júbilo, adoración y ofrenda lado a lado, cada una con su tono); en la
-// segunda las peticiones y en la tercera los anuncios. Se pasa de una a otra como las páginas de la
-// letra: "Siguiente" y "Anterior" (y tocar los lados); la alabanza en curso se marca tocándola.
+// Toma el lugar de la letra para el dirigente, que dirige y no toca: todas las alabanzas juntas
+// (júbilo, adoración y ofrenda lado a lado, cada una con su tono) y, al llegar a la guía, la oración
+// o los anuncios. Siguiente y Anterior recorren el servicio en el mismo orden que la lista y
+// Proyectar; tocar una alabanza la pone en curso.
 export const LeaderBoard = ({
   songs, activeIndex, screen, prayers, announcements, variant, sideTaps, onNavigate, onCenterTap, onSelectSong
 }: LeaderBoardProps) => {
