@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { leaderBoardGroups, leaderScreensOf, leaderScreenTo } from "./leader-board"
+import { leaderBoardGroups } from "./leader-board"
 
 const song = (name: string, category: "jubilo" | "adoracion", isOffering = false) => ({ name, category, isOffering })
 
@@ -38,27 +38,18 @@ describe("leaderBoardGroups", () => {
 
   it("sin alabanza en curso ninguna se marca, y no salen listas vacías", () => {
     const groups = leaderBoardGroups([song("Santo", "adoracion")], -1)
-    expect(groups).toEqual([{ kind: "adoracion", items: [{ song: song("Santo", "adoracion"), index: 0, status: "upcoming" }] }])
-  })
-})
-
-describe("leaderScreenTo", () => {
-  const screens = leaderScreensOf(["prayer", "announcements"])
-
-  it("Siguiente va de las alabanzas a las peticiones y luego a los anuncios", () => {
-    expect(screens).toEqual(["songs", "prayer", "announcements"])
-    expect(leaderScreenTo(screens, "songs", "next")).toBe("prayer")
-    expect(leaderScreenTo(screens, "prayer", "next")).toBe("announcements")
-    expect(leaderScreenTo(screens, "announcements", "next")).toBeNull()
+    expect(groups).toEqual([{ kind: "adoracion", label: "Adoración", items: [{ song: song("Santo", "adoracion"), index: 0, status: "upcoming" }] }])
   })
 
-  it("Anterior regresa por el mismo camino", () => {
-    expect(leaderScreenTo(screens, "announcements", "prev")).toBe("prayer")
-    expect(leaderScreenTo(screens, "prayer", "prev")).toBe("songs")
-    expect(leaderScreenTo(screens, "songs", "prev")).toBeNull()
-  })
-
-  it("sin guía solo queda la pantalla de alabanzas", () => {
-    expect(leaderScreenTo(leaderScreensOf([]), "songs", "next")).toBeNull()
+  it("en un concierto cada alabanza va en su parte, en el orden del servicio", () => {
+    const concert = [song("Bienvenidos", "jubilo"), song("Dad gracias", "jubilo", true), song("Ven a Cristo", "adoracion"), song("Hasta pronto", "jubilo")]
+    const groups = leaderBoardGroups(concert, 1, ["Bienvenida", "Ofrenda", "Llamado", "Despedida"])
+    expect(groups.map(group => [group.label, group.kind, group.items.map(item => item.song.name)])).toEqual([
+      ["Bienvenida", "jubilo", ["Bienvenidos"]],
+      ["Ofrenda", "ofrenda", ["Dad gracias"]],
+      ["Llamado", "adoracion", ["Ven a Cristo"]],
+      ["Despedida", "jubilo", ["Hasta pronto"]]
+    ])
+    expect(groups[1].items[0].status).toBe("current")
   })
 })

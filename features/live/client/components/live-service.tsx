@@ -8,6 +8,7 @@ import { useSession } from "@/features/auth/client/session-provider"
 import { servicesApi } from "@/features/services/client/services-api"
 import { errorMessage } from "@/shared/client/api"
 import { CategoryTag } from "@/features/songs/client/components/category-tag"
+import { concertPartLabels, songPartLabel } from "@/features/services/service-rules"
 import type { ServiceWithSongs } from "@/features/services/types"
 import { useLivePreferences } from "../hooks/use-live-preferences"
 import { useServiceNavigation } from "../hooks/use-service-navigation"
@@ -23,8 +24,6 @@ import { ClosingGuide } from "./closing-guide"
 import { LeaderBoard } from "./leader-board"
 import { useServiceSync } from "../hooks/use-live-sync"
 import { LIVE_GUIDE_STEPS } from "../../live-position"
-import { LEADER_SCREEN_LABELS } from "../../leader-board"
-import { leaderNavigation } from "../leader-navigation"
 import { LiveNav } from "./live-nav"
 import { LiveSongList } from "./live-song-list"
 import { LiveToolbar } from "./live-toolbar"
@@ -73,29 +72,37 @@ const LiveService = () => {
   const isLeaderView = leadsService && !leaderWantsLyrics
   const listView = isLeaderView ? "leader" : "lyrics"
   const isSongListCollapsed = listCollapsed[listView]
-  // La vista del dirigente es una sola página: todas las alabanzas y las peticiones
+  // La vista del dirigente es una sola página: todas las alabanzas juntas. El orden del servicio
+  // (alabanzas, y la oración y los anuncios antes de la ofrenda, si traen texto) es el mismo en las
+  // dos vistas, en la lista y en Proyectar: Siguiente lo recorre completo (service-steps.ts).
   const { pageCount, fontSize, autoSize } = isLeaderView ? { ...layout, pageCount: 1 } : layout
   const {
     activeIndex, activeSong, pageIndex, setPageIndex, isGuideOpen, guideStep, guideStepIndex, guideSteps, guideAfterIndex,
-    next, canPrev: canPrevSong, canNext: canNextSong, goNext: goNextSong, goPrev: goPrevSong, navigate: navigateSong, selectSong, openGuide
-  } = useServiceNavigation(songs, { guideSteps: leadsService ? guideStepsOf(currentService, { always: isLeaderView }) : NO_GUIDE, pageCount })
+    next, canPrev, canNext, goNext: goNextStep, goPrev: goPrevStep, navigate: navigateStep, selectSong: pickSong, openGuide: pickGuide
+  } = useServiceNavigation(songs, { guideSteps: leadsService ? guideStepsOf(currentService) : NO_GUIDE, pageCount })
 
-  const leader = leaderNavigation({
-    guideStep, guideSteps, activeSongId: activeSong?.id, openGuide, selectSong,
-    navigate: navigateSong, goNext: goNextSong, goPrev: goPrevSong, canNext: canNextSong, canPrev: canPrevSong
-  }, isLeaderView)
-  const { navigate, goNext, goPrev, canNext, canPrev } = leader
-  const { isStageMode, enterStage, exitStage } = useStageMode(navigate)
-
-  const { followLeader, setFollowLeader } = useServiceSync(currentService?.id, {
-    leads: leadsService, songIds: songs.map(song => song.id), selectSong,
-    position: activeSong ? { songId: activeSong.id, page: isLeaderView ? 0 : pageIndex, guideStep: guideStep ? LIVE_GUIDE_STEPS.indexOf(guideStep) : null } : null
+  const { followLeader, setFollowLeader, markMoved } = useServiceSync(currentService?.id, {
+    leads: leadsService, songIds: songs.map(song => song.id), selectSong: pickSong,
+    position: activeSong ? { songId: activeSong.id, page: isLeaderView ? 0 : pageIndex, guideStep: guideStep ? LIVE_GUIDE_STEPS.indexOf(guideStep) : null } : null,
+    restore: saved => {
+      if (saved.songId) pickSong(saved.songId)
+      const savedStep = saved.guideStep === null ? null : LIVE_GUIDE_STEPS[saved.guideStep]
+      const stepIndex = savedStep ? guideSteps.indexOf(savedStep) : -1
+      if (stepIndex >= 0) pickGuide(stepIndex)
+    }
   })
+  // Lo que la persona hace a propósito; solo eso mueve el servicio para los demás
+  const navigate = (direction: "prev" | "next") => { markMoved(); navigateStep(direction) }
+  const goNext = () => { markMoved(); goNextStep() }
+  const goPrev = () => { markMoved(); goPrevStep() }
+  const selectSong = (serviceSongId: string | null) => { markMoved(); pickSong(serviceSongId) }
+  const openGuide = (step?: number) => { markMoved(); pickGuide(step) }
+  const { isStageMode, enterStage, exitStage } = useStageMode(navigate)
 
   useWakeLock(Boolean(currentService))
 
   const changeService = (serviceId: string) => {
-    selectSong(null)
+    pickSong(null)
     router.replace(`/en-curso?${SERVICE_QUERY_PARAM}=${serviceId}`)
   }
 
@@ -110,12 +117,9 @@ const LiveService = () => {
   }
 
   // Lo que sigue después de lo que se ve, para el modo escenario
-  const leaderNext = leader.nextScreen
-  const nextGuideStep = isLeaderView
-    ? (leaderNext === "songs" ? null : leaderNext)
-    : next?.guideStep != null ? guideSteps[next.guideStep] : null
+  const nextGuideStep = next?.guideStep != null ? guideSteps[next.guideStep] : null
   // Abajo de la letra: la página o lo que sigue, en el tono en que cada quien la va a tocar
-  const upNext = isLeaderView ? leaderNext && { label: "Sigue:", detail: LEADER_SCREEN_LABELS[leaderNext] } : upNextOf(
+  const upNext = upNextOf(
     { songIndex: activeIndex, pageIndex, guideStep: guideStepIndex },
     next,
     { songs, pageCount, guideSteps, keyOf: song => transposeKey(song.song.key, transposeBySong[song.id] ?? 0) }
@@ -134,8 +138,8 @@ const LiveService = () => {
   const renderPager = (song: NonNullable<typeof activeSong>, variant: "light" | "stage") => isLeaderView ? (
     <LeaderBoard
       songs={songs} activeIndex={activeIndex}
-      // Tres pantallas: las alabanzas, las peticiones y los anuncios
-      screen={leader.screen}
+      // Tres pantallas: las alabanzas, las peticiones y los anuncios (en un concierto, cada parte con su nombre)
+      screen={guideStep ?? "songs"} concertParts={concertPartLabels(currentService)}
       prayers={currentService?.prayerGuide}
       announcements={currentService?.announcements}
       variant={variant}
@@ -226,7 +230,7 @@ const LiveService = () => {
       }} />
   )
 
-  const titleText = activeSong && (guideStep ? (isLeaderView ? LEADER_SCREEN_LABELS : GUIDE_STEP_LABELS)[guideStep] : `${activeSong.position}. ${activeSong.song.name}`)
+  const titleText = activeSong && (guideStep ? GUIDE_STEP_LABELS[guideStep] : `${activeSong.position}. ${activeSong.song.name}`)
 
   const card = activeSong ? (
     <Card
@@ -250,7 +254,9 @@ const LiveService = () => {
           <span className="current-service-song-title-text">{titleText}</span>
         </span>
       )}
-      extra={isGuideOpen ? <Tag color="blue">Dirigente</Tag> : <CategoryTag category={activeSong.category} offering={activeSong.isOffering} />}>
+      extra={isGuideOpen ? <Tag color="blue">Dirigente</Tag> : <CategoryTag
+        category={activeSong.category} offering={activeSong.isOffering}
+        label={songPartLabel(currentService, activeIndex, activeSong.isOffering)} />}>
       <LiveToolbar
         viewport={viewport}
         songKey={activeSong.song.key} semitones={semitones}
@@ -274,8 +280,7 @@ const LiveService = () => {
         pageIndex={pageIndex} pageCount={pageCount}
         canPrev={canPrev} canNext={canNext}
         onPrev={goPrev} onNext={goNext}
-        upNext={(isLeaderView && isCompact) || !upNext ? undefined : upNext}
-        screenDots={isLeaderView ? { count: leader.screens.length, active: leader.screens.indexOf(leader.screen) } : undefined} />
+        upNext={(isLeaderView && isCompact) || !upNext ? undefined : upNext} />
     </Card>
   ) : (
     <Empty description="Este servicio no tiene alabanzas" />

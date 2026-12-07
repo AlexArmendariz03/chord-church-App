@@ -22,6 +22,8 @@ type SongLaneProps = {
   // Número en el servicio de la primera de este grupo (júbilo, luego adoración, al final la ofrenda)
   firstPosition: number
   maxCount?: number
+  // Con una sola alabanza: si se puede dejar vacío ("Opcional") o hay que elegirla ("0 de 1")
+  optional?: boolean
   // Lugar y mes en que ya se usó cada alabanza, para el aviso de repetidas
   datesBySong: Map<string, string[]>
   monthName: string
@@ -35,7 +37,7 @@ type SongLaneProps = {
 // Un grupo del orden del servicio: sus alabanzas numeradas, para subirlas, bajarlas o quitarlas,
 // y un buscador para agregar otra al final
 export const SongLane = ({
-  kind, title, songs, excludeIds = [], firstPosition, maxCount, datesBySong, monthName, placeholder, emptyText, value = [], onChange
+  kind, title, songs, excludeIds = [], firstPosition, maxCount, optional = false, datesBySong, monthName, placeholder, emptyText, value = [], onChange
 }: SongLaneProps) => {
   // Se limpia al elegir, para agregar otra enseguida escribiendo su nombre
   const [search, setSearch] = useState("")
@@ -60,7 +62,7 @@ export const SongLane = ({
       <header className="song-lane-header">
         <span className="song-lane-dot" />
         <span className="song-lane-title">{title}</span>
-        <span className="song-lane-count">{maxCount === 1 ? (value.length ? "1 de 1" : "Opcional") : value.length}</span>
+        <span className="song-lane-count">{maxCount === 1 ? (value.length ? "1 de 1" : optional ? "Opcional" : "0 de 1") : value.length}</span>
       </header>
 
       {value.length > 0 ? (

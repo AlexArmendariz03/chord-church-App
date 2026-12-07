@@ -36,6 +36,14 @@ describe("layoutLyrics", () => {
   it("avisa cuando una sola unidad no cabe", () => {
     expect(layoutLyrics([stanza(1)], { width: 500, height: 50 }, 100, 1).overflows).toBe(true)
   })
+
+  it("la continuación de una sección partida deja lugar para repetir su nombre", () => {
+    // Sin nombre de sección caben 4 y 4; con él (1.1 em arriba), cada continuación pierde el lugar de una unidad
+    const plain = layoutLyrics([stanza(8)], { width: 500, height: 400 }, 100, 1)
+    expect(plain.pages.map(page => page[0][0].to - page[0][0].from)).toEqual([4, 4])
+    const section = layoutLyrics([{ ...stanza(8), hasSection: true }], { width: 500, height: 400 }, 100, 1)
+    expect(section.pages.map(page => page[0][0].to - page[0][0].from)).toEqual([4, 2, 2])
+  })
 })
 
 describe("autoFontSize", () => {

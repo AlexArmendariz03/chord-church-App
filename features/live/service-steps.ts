@@ -17,18 +17,15 @@ export type StepsContext = {
   guideSteps: GuideStep[]
 }
 
-// Solo los pasos que traen texto: sin anuncios no hay paso de anuncios. Con `always` (vista del
-// dirigente) los dos pasos están siempre, cada uno en su pantalla, aunque vengan vacíos: así el
-// dirigente siempre sabe dónde buscar las peticiones y los anuncios.
+// Solo los pasos que traen texto: sin anuncios no hay paso de anuncios. Es el mismo orden en las
+// dos vistas del dirigente, en la lista, en "Sigue:" y en Proyectar.
 export const guideStepsOf = (
-  service?: { prayerGuide?: string | null; announcements?: string | null } | null,
-  { always = false } = {}
+  service?: { prayerGuide?: string | null; announcements?: string | null } | null
 ): GuideStep[] => {
   const steps: GuideStep[] = [
     ...(service?.prayerGuide?.trim() ? ["prayer" as const] : []),
     ...(service?.announcements?.trim() ? ["announcements" as const] : [])
   ]
-  if (always) return service ? ["prayer", "announcements"] : []
   return steps
 }
 
@@ -37,6 +34,29 @@ export const guideAfterIndexOf = (songs: { isOffering: boolean }[], hasGuide: bo
   if (!hasGuide || songs.length === 0) return -1
   const offeringIndex = songs.findIndex(song => song.isOffering)
   return offeringIndex > 0 ? offeringIndex - 1 : songs.length - 1
+}
+
+// El orden del servicio tal como se recorre: las alabanzas y, después de la adoración (antes de
+// la ofrenda), los pasos de la guía que traen texto. Lo muestran la lista de En curso y Proyectar.
+export type SequenceItem<Song> =
+  | { kind: "song"; song: Song; songIndex: number }
+  | { kind: "guide"; step: GuideStep }
+
+export const serviceSequence = <Song extends { isOffering: boolean }>(songs: Song[], guideSteps: GuideStep[]): SequenceItem<Song>[] => {
+  const guideAfterIndex = guideAfterIndexOf(songs, guideSteps.length > 0)
+  return songs.flatMap((song, songIndex) => [
+    { kind: "song" as const, song, songIndex },
+    ...(songIndex === guideAfterIndex ? guideSteps.map(step => ({ kind: "guide" as const, step })) : [])
+  ])
+}
+
+// Dónde va el dirigente dentro de ese orden; -1 si no está (o aún no empieza)
+export const sequenceIndexOf = <Song extends { id: string }>(
+  sequence: SequenceItem<Song>[],
+  { songId, guideStep }: { songId: string | null; guideStep: GuideStep | null }
+) => {
+  if (guideStep) return sequence.findIndex(item => item.kind === "guide" && item.step === guideStep)
+  return sequence.findIndex(item => item.kind === "song" && item.song.id === songId)
 }
 
 // "Siguiente": la página que sigue, luego cada paso de la guía y luego la alabanza que sigue.

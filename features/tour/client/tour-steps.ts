@@ -28,22 +28,20 @@ const HELP_STEP: TourStep = {
 const PROJECTOR_STEPS: TourStep[] = [
   {
     title: "Proyectar",
-    description: "La letra sale grande, blanca sobre negro y sin acordes. Pon el navegador en la pantalla del templo."
+    description: "El orden del servicio en grande para la pantalla del templo: cada alabanza con su tipo, y la oración y los anuncios. " +
+      "La letra se proyecta desde Holyrics."
   },
   {
     target: "proyectar-seguir",
     title: "Seguir al dirigente",
-    description: "Encendido, la pantalla pasa sola a la alabanza del dirigente y a las peticiones o los anuncios cuando él los abre. Tú pasas las páginas."
-  },
-  {
-    target: "proyectar-negro",
-    title: "Pantalla en negro",
-    description: "Para los momentos sin letra. También con la tecla B; cualquier página nueva la vuelve a mostrar."
+    description:
+      "Viene apagado: la pantalla no cambia con el dirigente. Enciéndelo para marcar lo que se está tocando (\"Ahora\"), " +
+      "lo que sigue (\"Sigue\") y atenuar lo que ya pasó, según dónde va el dirigente."
   },
   {
     target: "proyectar-completa",
     title: "Pantalla completa",
-    description: "Solo se ve la letra. Pasa las páginas con las flechas, la barra espaciadora o un control de presentaciones."
+    description: "Solo se ve la lista, siempre en una pantalla: con un servicio largo pasa a dos columnas."
   }
 ]
 
@@ -176,7 +174,7 @@ const LEADER_STEPS: Record<TourPage, TourStep[]> = {
       target: "vista-dirigente",
       title: "Vista del dirigente",
       description: "Júbilo, adoración y ofrenda con su tono en una sola pantalla; toca una alabanza para ponerla en curso. " +
-        "Con Siguiente pasas a las Peticiones y luego a los Anuncios, cada uno en su pantalla. \"Ver letras\" cambia a la letra."
+        "Siguiente recorre el servicio en orden; después de la adoración pasa a la oración y a los anuncios. \"Ver letras\" cambia a la letra."
     },
     {
       target: "pantalla-completa",
@@ -186,7 +184,7 @@ const LEADER_STEPS: Record<TourPage, TourStep[]> = {
     {
       target: "navegacion",
       title: "Avanzar",
-      description: "Pasa a la siguiente página o alabanza. También puedes deslizar la letra con el dedo o usar las flechas del teclado."
+      description: "> pasa a la siguiente página o alabanza y < regresa. También puedes deslizar la letra con el dedo o usar las flechas del teclado."
     }
   ],
   proyectar: PROJECTOR_STEPS
@@ -242,7 +240,9 @@ const MUSICIAN_STEPS: Partial<Record<TourPage, TourStep[]>> = {
     {
       target: "seguir-dirigente",
       title: "Seguir al dirigente",
-      description: "Encendido, tu pantalla pasa sola a la alabanza en la que va el dirigente; las páginas las pasas tú. Apágalo para ir por tu cuenta (en el teléfono está en ⋯)."
+      description:
+        "Viene apagado: tu pantalla no cambia cuando el dirigente cambia. Enciéndelo si quieres que pase sola a la alabanza " +
+        "en la que va él; las páginas las pasas tú (en el teléfono está en ⋯)."
     },
     {
       target: "herramientas",
@@ -257,7 +257,7 @@ const MUSICIAN_STEPS: Partial<Record<TourPage, TourStep[]>> = {
     {
       target: "navegacion",
       title: "Avanzar",
-      description: "Pasa a la siguiente página o alabanza. También puedes deslizar la letra con el dedo o usar las flechas del teclado."
+      description: "> pasa a la siguiente página o alabanza y < regresa. También puedes deslizar la letra con el dedo o usar las flechas del teclado."
     }
   ]
 }
@@ -272,7 +272,7 @@ const PROJECTION_STEPS: Partial<Record<TourPage, TourStep[]>> = {
     {
       target: "proximos",
       title: "Próximos servicios",
-      description: "Cada servicio con su fecha y sus alabanzas en orden. Con \"Proyectar\" abres la letra para la pantalla del templo."
+      description: "Cada servicio con su fecha y sus alabanzas en orden. Con \"Proyectar\" abres el orden del servicio para la pantalla del templo."
     },
     HELP_STEP
   ]

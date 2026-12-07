@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useEffectEvent, useRef, useState } from "react"
-import { FOLLOW_INTERVAL_MS, positionToFollow, type LivePosition } from "../../live-position"
+import { FOLLOW_INTERVAL_MS, isFreshPosition, positionToFollow, type LivePosition } from "../../live-position"
 import { liveApi } from "../live-api"
 
 // Espera un poco antes de avisar: si el dirigente pasa varias alabanzas seguidas, solo cuenta la última
@@ -75,15 +75,40 @@ type ServiceSyncOptions = {
   position: { songId: string; page: number; guideStep: number | null } | null
   songIds: string[]
   selectSong: (serviceSongId: string) => void
+  // Al abrir En curso, quien dirige retoma la posición guardada del servicio
+  restore: (position: LivePosition) => void
 }
 
-// En curso: el dirigente comparte dónde va y los músicos lo siguen (solo la alabanza: cada quien
-// pasa sus propias páginas). "Seguir al dirigente" se puede apagar para ir por su cuenta.
-export const useServiceSync = (serviceId: string | undefined, { leads, position, songIds, selectSong }: ServiceSyncOptions) => {
-  const [followLeader, setFollowLeader] = useState(true)
-  useLeaderBroadcast(serviceId, position, leads)
+// En curso: el dirigente comparte dónde va. Cada músico navega por su cuenta: que el dirigente cambie
+// de alabanza no le mueve la pantalla. Si quiere, enciende "Seguir al dirigente" (solo la alabanza:
+// las páginas las pasa cada quien).
+//
+// Abrir o recargar En curso no mueve el servicio: quien dirige primero lee dónde va y lo retoma, y
+// solo comparte su posición después de moverse a propósito (markMoved: Siguiente, Anterior o tocar
+// una alabanza). Así un master o un segundo dirigente que solo abre la página no regresa a todos
+// a la alabanza 1.
+export const useServiceSync = (serviceId: string | undefined, { leads, position, songIds, selectSong, restore }: ServiceSyncOptions) => {
+  const [followLeader, setFollowLeader] = useState(false)
+  // El servicio en el que quien dirige ya se movió a propósito
+  const [movedIn, setMovedIn] = useState<string | null>(null)
+  const onRestore = useEffectEvent(restore)
+
+  useEffect(() => {
+    if (!leads || !serviceId) return
+    let cancelled = false
+    liveApi.get(serviceId)
+      .then(saved => {
+        if (!cancelled && isFreshPosition(saved) && saved.songId && songIds.includes(saved.songId)) onRestore(saved)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+    // songIds cambia de referencia en cada render; basta con leer una vez por servicio
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leads, serviceId])
+
+  useLeaderBroadcast(serviceId, position, leads && movedIn === serviceId)
   useFollowLeader(serviceId, !leads && followLeader, target => {
     if (target.songId && target.songId !== position?.songId && songIds.includes(target.songId)) selectSong(target.songId)
   })
-  return { followLeader, setFollowLeader }
+  return { followLeader, setFollowLeader, markMoved: () => setMovedIn(serviceId ?? null) }
 }
