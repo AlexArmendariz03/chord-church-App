@@ -32,6 +32,22 @@
   .users-row-username {
     font-size: 13px;
   }
+
+  // Último acceso: "Nunca ha entrado" y quien no entra hace un mes resaltan
+  .users-row-seen {
+    font-size: 12px;
+
+    &.is-never,
+    &.is-inactive {
+      color: var(--ant-color-warning-text, #b45309);
+    }
+  }
+}
+
+// Todos, entraron, sin entrar y nunca: arriba de la lista; en el teléfono se desliza
+.users-activity {
+  margin-bottom: 12px;
+  overflow-x: auto;
 }
 
 .users-row-name {

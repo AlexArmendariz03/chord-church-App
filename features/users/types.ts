@@ -9,4 +9,6 @@ export type UserListItem = {
   role: Role
   // false: desactivada desde Usuarios, no puede entrar
   active: boolean
+  // Último acceso (texto ISO al llegar por la API); null si nunca ha entrado desde que se guarda
+  lastSeenAt: Date | string | null
 }

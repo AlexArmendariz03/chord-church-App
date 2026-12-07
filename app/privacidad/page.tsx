@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Aviso de privacidad · Chord Church"
 }
 
-const UPDATED_AT = "29 de octubre de 2026"
+const UPDATED_AT = "7 de diciembre de 2026"
 
 // Página pública: la enlazan el login, los términos y las fichas de App Store y Google Play
 export default function PrivacyPage() {
@@ -37,6 +37,12 @@ export default function PrivacyPage() {
           como si muestras los acordes o el tema del modo escenario.
         </p>
         <p>
+          <strong>Cómo se usa la app web:</strong> en la web usamos Microsoft Clarity para ver cómo se usa la
+          app y encontrar errores: graba las páginas que visitas, los toques, el desplazamiento y los errores
+          de la pantalla, junto con tu usuario, tu nombre, tu rol y tu iglesia. Las contraseñas y lo que
+          escribes en los campos no se graban. La app del teléfono no lo usa.
+        </p>
+        <p>
           <strong>Al iniciar sesión:</strong> para frenar a quien intente adivinar contraseñas, se cuentan los
           intentos fallidos por usuario y por dirección IP durante unos minutos. Ese conteo no se guarda en la
           base de datos.
@@ -44,19 +50,21 @@ export default function PrivacyPage() {
 
         <h2>2. Lo que no hacemos</h2>
         <p>
-          No usamos publicidad ni herramientas de rastreo o analítica, no vendemos tus datos y no los compartimos
-          con otras empresas para sus fines. La app no usa tu ubicación, contactos, fotos, cámara ni micrófono.
+          No usamos publicidad, no vendemos tus datos y no los compartimos con otras empresas para sus fines.
+          La única herramienta de analítica es Microsoft Clarity en la app web, solo para mejorar la app. La app no usa tu ubicación, contactos, fotos, cámara ni micrófono.
         </p>
 
         <h2>3. Para qué los usamos</h2>
         <p>
-          Solo para que la app funcione: iniciar tu sesión, mostrarte lo que tu rol puede ver y hacer, y
-          guardar las alabanzas y servicios del equipo.
+          Para que la app funcione: iniciar tu sesión, mostrarte lo que tu rol puede ver y hacer, y
+          guardar las alabanzas y servicios del equipo. Lo que graba Clarity, solo para encontrar errores y
+          mejorar la app.
         </p>
 
         <h2>4. Dónde se guardan</h2>
         <p>
-          La app está alojada en Vercel y la base de datos en Supabase, que guardan la información por nosotros
+          La app está alojada en Vercel y la base de datos en Supabase, y las grabaciones de uso en Microsoft
+          Clarity, que guardan la información por nosotros
           con conexiones cifradas. Como cualquier servidor, pueden registrar datos técnicos de cada visita, como
           la dirección IP y la hora, para su seguridad y funcionamiento.
         </p>
