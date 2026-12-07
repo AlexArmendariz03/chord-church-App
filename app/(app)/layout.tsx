@@ -1,5 +1,6 @@
 import type { PropsWithChildren } from "react"
 import { Layout as ALayout } from "antd"
+import { ClarityIdentify } from "@/features/analytics/client/clarity"
 import { AccountTheme } from "@/features/layout/client/components/account-theme"
 import HeaderBar from "@/features/layout/client/components/header"
 import { SessionProvider } from "@/features/auth/client/session-provider"
@@ -30,6 +31,7 @@ export default async function AppLayout({ children }: PropsWithChildren) {
       </ALayout>
       <AppTour />
       <AccountTheme theme={account?.theme ?? null} />
+      <ClarityIdentify />
     </SessionProvider>
   )
 }
