@@ -2,65 +2,27 @@
 
 import { EditOutlined, PushpinOutlined } from "@ant-design/icons"
 import { Alert, AutoComplete, Button, Col, Form, Input, Modal, Row, type FormInstance } from "antd"
-import dayjs, { type Dayjs } from "dayjs"
 import "dayjs/locale/es"
 import { useMemo, useState } from "react"
 import type { ChurchPrayers } from "@/features/churches/types"
 import { toGuideLines } from "@/features/live/closing-guide-lines"
-import { isSingleWorshipEvent } from "@/features/services/service-rules"
-import type { ServiceSummary } from "@/features/services/types"
+import { CONCERT_PART_LABELS, isSaturdayConcert, isSingleWorshipEvent } from "@/features/services/service-rules"
 import type { SongListItem } from "@/features/songs/types"
 import type { ServiceInput } from "../services-api"
 import { useMonthUsage } from "../use-month-usage"
+import { ConcertLanes } from "./concert-lanes"
 import { DateTimeField } from "./date-time-field"
 import { ServiceOrderSummary, type OrderItem } from "./service-order-summary"
+import { toServiceInput, type ServiceFormValues } from "./service-form-values"
 import { SongLane } from "./song-lane"
 
-export type ServiceFormValues = {
-  title: string
-  eventDate: Dayjs
-  jubiloSongIds: string[]
-  adoracionSongIds: string[]
-  offeringSongId?: string
-  prayerGuide?: string
-  announcements?: string
-}
+export { formValuesOf, songFields, type ServiceFormValues } from "./service-form-values"
 
 const PRAYER_PLACEHOLDER = "Vacío: se usan las peticiones de la iglesia.\nEscribe aquí solo si este servicio lleva otra oración."
 const CHURCH_PRAYERS_PLACEHOLDER = "Vamos a orar…\n1) Por esta iglesia\n- Nuestros nuevos conversos\n2) Por nuestro pastor\n“Si tiene una petición, levante la mano”"
 const GUIDE_HINT = "Opcional. Un punto por línea (se numeran solos); \"-\" al inicio lo vuelve sub-punto, " +
   "una línea que termina en \":\" o \"…\" es título y una frase entre comillas queda como nota."
 const ANNOUNCEMENTS_PLACEHOLDER = "Dar los anuncios del día de mañana:\nSeminarios a las 9:00 a. m."
-
-// Las alabanzas de un servicio guardado, separadas como las pide el formulario
-export const songFields = (service: ServiceSummary) => ({
-  jubiloSongIds: service.songs.filter(s => s.category === "jubilo" && !s.isOffering).sort((a, b) => a.position - b.position).map(s => s.songId),
-  adoracionSongIds: service.songs.filter(s => s.category === "adoracion" && !s.isOffering).sort((a, b) => a.position - b.position).map(s => s.songId),
-  offeringSongId: service.songs.find(s => s.isOffering)?.songId
-})
-
-export const formValuesOf = (service: ServiceSummary): Partial<ServiceFormValues> => ({
-  title: service.title,
-  eventDate: dayjs(service.eventDate),
-  ...songFields(service),
-  prayerGuide: service.prayerGuide ?? undefined,
-  announcements: service.announcements ?? undefined
-})
-
-// Estudios, seminarios y la reunión de las 9:45 del fin de semana llevan solo 1 de adoración,
-// sin júbilo, ofrenda ni guía: lo que quedó escrito en esos campos no se envía
-const toServiceInput = (values: ServiceFormValues): ServiceInput => {
-  const singleWorship = isSingleWorshipEvent(values.title, values.eventDate.toDate())
-  return {
-    title: values.title,
-    eventDate: values.eventDate.toISOString(),
-    jubiloSongIds: singleWorship ? [] : values.jubiloSongIds,
-    adoracionSongIds: singleWorship ? values.adoracionSongIds.slice(0, 1) : values.adoracionSongIds,
-    offeringSongId: singleWorship ? null : values.offeringSongId ?? null,
-    prayerGuide: singleWorship ? null : values.prayerGuide,
-    announcements: singleWorship ? null : values.announcements
-  }
-}
 
 type ServiceFormProps = {
   form: FormInstance<ServiceFormValues>
@@ -106,6 +68,9 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
   const watchedTitle = Form.useWatch("title", form)
   const watchedDate = Form.useWatch("eventDate", form)
   const singleWorship = isSingleWorshipEvent(watchedTitle, watchedDate?.toDate())
+  const concert = isSaturdayConcert(watchedTitle, watchedDate?.toDate())
+  const pickedWelcome = Form.useWatch("welcomeSongId", form)
+  const pickedFarewell = Form.useWatch("farewellSongId", form)
   const datesBySong = useMonthUsage(watchedDate ? watchedDate.format("YYYY-MM") : null, editingServiceId)
   const monthName = watchedDate ? watchedDate.locale("es").format("MMMM") : ""
   const titleOptions = useMemo(() => {
@@ -121,13 +86,20 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
   const adoracionCount = singleWorship ? Math.min(1, pickedAdoracion.length) : pickedAdoracion.length
   // El orden completo como se guardará: júbilo, adoración y al final la ofrenda
   const songById = useMemo(() => new Map(songs.map(song => [song.id, song])), [songs])
-  const orderItems: OrderItem[] = [
+  // (en un concierto: bienvenida, ofrenda, llamado y despedida)
+  const picked: Array<{ id?: string; kind: OrderItem["kind"]; badge?: string }> = concert ? [
+    { id: pickedWelcome, kind: "jubilo", badge: CONCERT_PART_LABELS.bienvenida },
+    { id: pickedOffering, kind: "ofrenda", badge: CONCERT_PART_LABELS.ofrenda },
+    { id: pickedAdoracion[0], kind: "adoracion", badge: CONCERT_PART_LABELS.llamado },
+    { id: pickedFarewell, kind: "jubilo", badge: CONCERT_PART_LABELS.despedida }
+  ] : [
     ...(singleWorship ? [] : pickedJubilo).map(id => ({ id, kind: "jubilo" as const })),
     ...pickedAdoracion.slice(0, adoracionCount).map(id => ({ id, kind: "adoracion" as const })),
-    ...(!singleWorship && pickedOffering ? [{ id: pickedOffering, kind: "ofrenda" as const }] : [])
-  ].flatMap(({ id, kind }) => {
-    const song = songById.get(id)
-    return song ? [{ song, kind }] : []
+    ...(!singleWorship && pickedOffering ? [{ id: pickedOffering, kind: "ofrenda" as const, badge: "Ofrenda" }] : [])
+  ]
+  const orderItems: OrderItem[] = picked.flatMap(({ id, kind, badge }) => {
+    const song = id ? songById.get(id) : undefined
+    return song ? [{ song, kind, badge }] : []
   })
   const laneProps = { datesBySong, monthName }
 
@@ -175,13 +147,23 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
             type="info" showIcon
             title="Estudios, seminarios y la reunión de las 9:45 llevan solo 1 alabanza de adoración, sin júbilo, ofrenda ni guía." />
         )}
+        {concert && (
+          <Alert
+            type="info" showIcon
+            title="Concierto de sábado: bienvenida (júbilo), ofrenda (júbilo), llamado (adoración) y despedida (júbilo), sin peticiones ni anuncios." />
+        )}
       </Step>
 
       <Step
         number={2} title="Orden de alabanzas"
         hint="Se tocan en este orden. Usa las flechas para cambiarlo.">
-        <div className="service-form-lanes">
-          {!singleWorship && (
+        {concert ? (
+          <ConcertLanes
+            form={form} jubiloSongs={jubiloSongs}
+            adoracionSongs={adoracionSongs} {...laneProps} />
+        ) : (
+          <div className="service-form-lanes">
+            {!singleWorship && (
             <Form.Item
               name="jubiloSongIds" className="service-form-lane"
               rules={[{ required: true, type: "array", min: 1, message: "Agrega al menos 1 de júbilo" }]}>
@@ -192,20 +174,20 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
                 emptyText="Todavía no hay alabanzas de júbilo" {...laneProps} />
             </Form.Item>
           )}
-          <Form.Item
-            name="adoracionSongIds" className="service-form-lane"
-            rules={[
+            <Form.Item
+              name="adoracionSongIds" className="service-form-lane"
+              rules={[
               { required: true, type: "array", min: 1, message: singleWorship ? "Agrega la alabanza de adoración" : "Agrega al menos 1 de adoración" },
               ...(singleWorship ? [{ type: "array" as const, max: 1, message: "Este evento lleva solo 1" }] : [])
             ]}>
-            <SongLane
-              kind="adoracion" title="Adoración"
-              songs={adoracionSongs} excludeIds={pickedOffering ? [pickedOffering] : []}
-              firstPosition={jubiloCount + 1}
-              maxCount={singleWorship ? 1 : undefined} placeholder="Agregar de adoración"
-              emptyText="Todavía no hay alabanzas de adoración" {...laneProps} />
-          </Form.Item>
-          {!singleWorship && (
+              <SongLane
+                kind="adoracion" title="Adoración"
+                songs={adoracionSongs} excludeIds={pickedOffering ? [pickedOffering] : []}
+                firstPosition={jubiloCount + 1}
+                maxCount={singleWorship ? 1 : undefined} placeholder="Agregar de adoración"
+                emptyText="Todavía no hay alabanzas de adoración" {...laneProps} />
+            </Form.Item>
+            {!singleWorship && (
             <Form.Item
               name="offeringSongId" className="service-form-lane"
               getValueProps={asList} normalize={firstOf}>
@@ -214,13 +196,14 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
                 songs={songs} excludeIds={[...pickedJubilo, ...pickedAdoracion]}
                 firstPosition={jubiloCount + adoracionCount + 1} maxCount={1}
                 placeholder="Elegir una alabanza" emptyText="Se toca después de la adoración, mientras se recoge la ofrenda"
-                {...laneProps} />
+                optional {...laneProps} />
             </Form.Item>
           )}
-        </div>
+          </div>
+        )}
       </Step>
 
-      {!singleWorship && (
+      {!singleWorship && !concert && (
         <Step
           number={3} title="Guía para el dirigente"
           hint={GUIDE_HINT}>

@@ -5,6 +5,7 @@ import { BgColorsOutlined, CloseOutlined, DownOutlined, EyeInvisibleOutlined, Le
 import { ConfigProvider, theme } from "antd"
 import type { ServiceWithSongs } from "@/features/services/types"
 import { displaySemitones, formatSemitones, transposeKey } from "@/shared/lyrics/transpose"
+import { songPartLabel } from "@/features/services/service-rules"
 import { GUIDE_STEP_LABELS, type GuideStep } from "../../service-steps"
 import { STAGE_THEMES, type StageTheme } from "../stage-themes"
 import { StageBubble as Bubble } from "./stage-bubble"
@@ -176,7 +177,7 @@ const StageView = ({
           <span className="stage-intro-name">{current.song.name}</span>
           <span className="stage-intro-meta">
             <span className="stage-intro-key">Tono {playedKey}</span>
-            {current.isOffering ? "Ofrenda" : current.category === "jubilo" ? "Júbilo" : "Adoración"}
+            {songPartLabel(service, activeIndex, current.isOffering) ?? (current.category === "jubilo" ? "Júbilo" : "Adoración")}
           </span>
         </div>
 
