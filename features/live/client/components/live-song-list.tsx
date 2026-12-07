@@ -4,6 +4,7 @@ import { Fragment } from "react"
 import { Card, Select, Space, Tag, Typography } from "antd"
 import { CategoryTag } from "@/features/songs/client/components/category-tag"
 import { formatServiceDate } from "@/shared/utils/dates"
+import { songPartLabel } from "@/features/services/service-rules"
 import type { ServiceWithSongs } from "@/features/services/types"
 import { GUIDE_STEP_LABELS, type GuideStep } from "../../service-steps"
 
@@ -70,7 +71,9 @@ export const LiveSongList = ({
               <span className="current-service-song-name">{position}. {song.name}</span>
               <span className="current-service-song-meta">Tono {song.key}</span>
             </span>
-            <CategoryTag category={category} offering={isOffering} />
+            <CategoryTag
+              category={category} offering={isOffering}
+              label={songPartLabel(service, index, isOffering)} />
           </div>
           {/* Leader only: the guide sits after the worship set, before the offering */}
           {index === guideAfterIndex && guideSteps.map((step, stepIndex) => (

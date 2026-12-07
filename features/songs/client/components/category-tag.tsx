@@ -13,11 +13,14 @@ type CategoryTagProps = {
   count?: number
   // The offering song: shown as "Ofrenda" whatever its category
   offering?: boolean
+  // La parte del servicio en lugar del tipo ("Bienvenida", "Llamado"… en un concierto), con el color del tipo
+  label?: string | null
 }
 
-export const CategoryTag = ({ category, count, offering = false }: CategoryTagProps) => {
-  if (offering) return <Tag color="gold">Ofrenda</Tag>
+export const CategoryTag = ({ category, count, offering = false, label: partLabel }: CategoryTagProps) => {
+  if (offering) return <Tag color="gold">{partLabel ?? "Ofrenda"}</Tag>
   const { label, color } = CATEGORY_META[category]
+  if (partLabel) return <Tag color={color}>{partLabel}</Tag>
   return <Tag color={color}>{count === undefined ? label : `${count} ${label.toLowerCase()}`}</Tag>
 }
 

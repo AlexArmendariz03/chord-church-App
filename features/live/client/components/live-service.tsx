@@ -8,6 +8,7 @@ import { useSession } from "@/features/auth/client/session-provider"
 import { servicesApi } from "@/features/services/client/services-api"
 import { errorMessage } from "@/shared/client/api"
 import { CategoryTag } from "@/features/songs/client/components/category-tag"
+import { concertPartLabels, songPartLabel } from "@/features/services/service-rules"
 import type { ServiceWithSongs } from "@/features/services/types"
 import { useLivePreferences } from "../hooks/use-live-preferences"
 import { useServiceNavigation } from "../hooks/use-service-navigation"
@@ -137,8 +138,8 @@ const LiveService = () => {
   const renderPager = (song: NonNullable<typeof activeSong>, variant: "light" | "stage") => isLeaderView ? (
     <LeaderBoard
       songs={songs} activeIndex={activeIndex}
-      // Tres pantallas: las alabanzas, las peticiones y los anuncios
-      screen={guideStep ?? "songs"}
+      // Tres pantallas: las alabanzas, las peticiones y los anuncios (en un concierto, cada parte con su nombre)
+      screen={guideStep ?? "songs"} concertParts={concertPartLabels(currentService)}
       prayers={currentService?.prayerGuide}
       announcements={currentService?.announcements}
       variant={variant}
@@ -253,7 +254,9 @@ const LiveService = () => {
           <span className="current-service-song-title-text">{titleText}</span>
         </span>
       )}
-      extra={isGuideOpen ? <Tag color="blue">Dirigente</Tag> : <CategoryTag category={activeSong.category} offering={activeSong.isOffering} />}>
+      extra={isGuideOpen ? <Tag color="blue">Dirigente</Tag> : <CategoryTag
+        category={activeSong.category} offering={activeSong.isOffering}
+        label={songPartLabel(currentService, activeIndex, activeSong.isOffering)} />}>
       <LiveToolbar
         viewport={viewport}
         songKey={activeSong.song.key} semitones={semitones}

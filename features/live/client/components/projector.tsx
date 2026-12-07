@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { servicesApi } from "@/features/services/client/services-api"
 import type { ServiceWithSongs } from "@/features/services/types"
 import { errorMessage } from "@/shared/client/api"
+import { songPartLabel } from "@/features/services/service-rules"
 import { formatServiceDate } from "@/shared/utils/dates"
 import { LIVE_GUIDE_STEPS } from "../../live-position"
 import { pickCurrentService } from "../../pick-current-service"
@@ -20,7 +21,9 @@ const ONE_COLUMN_MAX = 8
 
 type ServiceSong = ServiceWithSongs["songs"][number]
 
-const typeLabel = (song: ServiceSong) => (song.isOffering ? "Ofrenda" : song.category === "jubilo" ? "Júbilo" : "Adoración")
+// La parte en un concierto ("Bienvenida", "Llamado"…); si no, la ofrenda o el tipo
+const typeLabel = (service: ServiceWithSongs, song: ServiceSong, index: number) =>
+  songPartLabel(service, index, song.isOffering) ?? (song.category === "jubilo" ? "Júbilo" : "Adoración")
 const typeClass = (song: ServiceSong) => (song.isOffering ? "ofrenda" : song.category)
 
 const statusOf = (index: number, current: number) =>
@@ -99,7 +102,7 @@ const Projector = () => {
           {item.kind === "song" ? item.song.song.name : GUIDE_STEP_LABELS[item.step]}
           {STATUS_LABELS[status] && <span className="projector-item-status">{STATUS_LABELS[status]}</span>}
         </span>
-        {item.kind === "song" && <span className="projector-item-type">{typeLabel(item.song)}</span>}
+        {item.kind === "song" && <span className="projector-item-type">{typeLabel(service, item.song, item.songIndex)}</span>}
       </li>
     )
   }

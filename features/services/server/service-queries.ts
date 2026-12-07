@@ -1,6 +1,6 @@
 import "server-only"
 import { prisma } from "@/shared/server/prisma"
-import { isSingleWorshipEvent, pastServiceCutoff } from "@/features/services/service-rules"
+import { hasLeaderGuide, pastServiceCutoff } from "@/features/services/service-rules"
 import { SERVICE_SUMMARY, SERVICE_WITH_LYRICS } from "@/features/services/server/service-selects"
 import { findChurchPrayers } from "@/features/churches/server/church-queries"
 import type { ServiceInput } from "./service-input"
@@ -29,15 +29,15 @@ export const listServiceSummaries = (churchId: string, period: ServicePeriod) =>
 
 // Para En curso: con la letra de cada alabanza. Un servicio sin oración propia lleva las
 // peticiones de la iglesia, así el momento de oración siempre sale (también en la app móvil).
-// Estudios, seminarios y la reunión de las 9:45 no llevan guía
+// Estudios, seminarios, la reunión de las 9:45 y los conciertos de sábado no llevan guía
 export const listServicesWithLyrics = async (churchId: string, period: ServicePeriod) => {
   const [services, { prayerGuide: churchPrayers }] = await Promise.all([
     prisma.service.findMany({ ...periodQuery(churchId, period), include: SERVICE_WITH_LYRICS }),
     findChurchPrayers(churchId)
   ])
-  return services.map(service => isSingleWorshipEvent(service.title, service.eventDate)
-    ? service
-    : { ...service, prayerGuide: service.prayerGuide ?? churchPrayers })
+  return services.map(service => hasLeaderGuide(service.title, service.eventDate)
+    ? { ...service, prayerGuide: service.prayerGuide ?? churchPrayers }
+    : service)
 }
 
 export const createService = (churchId: string, { songs, ...fields }: ServiceInput) =>

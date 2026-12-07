@@ -38,6 +38,18 @@ describe("leaderBoardGroups", () => {
 
   it("sin alabanza en curso ninguna se marca, y no salen listas vacías", () => {
     const groups = leaderBoardGroups([song("Santo", "adoracion")], -1)
-    expect(groups).toEqual([{ kind: "adoracion", items: [{ song: song("Santo", "adoracion"), index: 0, status: "upcoming" }] }])
+    expect(groups).toEqual([{ kind: "adoracion", label: "Adoración", items: [{ song: song("Santo", "adoracion"), index: 0, status: "upcoming" }] }])
+  })
+
+  it("en un concierto cada alabanza va en su parte, en el orden del servicio", () => {
+    const concert = [song("Bienvenidos", "jubilo"), song("Dad gracias", "jubilo", true), song("Ven a Cristo", "adoracion"), song("Hasta pronto", "jubilo")]
+    const groups = leaderBoardGroups(concert, 1, ["Bienvenida", "Ofrenda", "Llamado", "Despedida"])
+    expect(groups.map(group => [group.label, group.kind, group.items.map(item => item.song.name)])).toEqual([
+      ["Bienvenida", "jubilo", ["Bienvenidos"]],
+      ["Ofrenda", "ofrenda", ["Dad gracias"]],
+      ["Llamado", "adoracion", ["Ven a Cristo"]],
+      ["Despedida", "jubilo", ["Hasta pronto"]]
+    ])
+    expect(groups[1].items[0].status).toBe("current")
   })
 })

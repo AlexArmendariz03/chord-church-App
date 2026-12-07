@@ -1,7 +1,7 @@
 import "server-only"
 import type { SongCategory } from "@/generated/prisma/client"
 import { prisma } from "@/shared/server/prisma"
-import { isSingleWorshipEvent } from "@/features/services/service-rules"
+import { isSaturdayConcert, isSingleWorshipEvent } from "@/features/services/service-rules"
 
 export type ServiceBody = {
   title?: string
@@ -29,6 +29,7 @@ type ParsedService = { error: string } | { error?: undefined, data: ServiceInput
 const MAX_TITLE_LENGTH = 200
 const MAX_GUIDE_LENGTH = 5000
 const MAX_SONGS = 50
+const CONCERT_ERROR = "El concierto lleva 4 alabanzas: bienvenida, ofrenda y despedida de júbilo, y el llamado de adoración"
 
 // Empty or whitespace-only text is stored as null. También lo usan las peticiones de la iglesia
 export const optionalText = (value: unknown) =>
@@ -39,6 +40,8 @@ const isIdList = (value: unknown): value is string[] =>
 
 // Shared by create (POST) and edit (PUT): validates the body and builds the ordered song list
 // júbilo → adoración → ofrenda. Solo acepta alabanzas del cancionero de la iglesia de la sesión.
+// Un concierto de sábado manda en jubiloSongIds la bienvenida y la despedida, en adoracionSongIds
+// el llamado y en offeringSongId la ofrenda (de júbilo); se guarda bienvenida → ofrenda → llamado → despedida.
 export async function parseServiceBody(churchId: string, body: ServiceBody): Promise<ParsedService> {
   const { title, eventDate, jubiloSongIds = [], adoracionSongIds = [] } = body
   const offeringSongId = body.offeringSongId || null
@@ -55,7 +58,12 @@ export async function parseServiceBody(churchId: string, body: ServiceBody): Pro
 
   // Studies, seminars and the weekend 9:45 gathering: one worship song, no júbilo, offering or leader's guide
   const singleWorship = isSingleWorshipEvent(title, parsedDate)
-  if (singleWorship) {
+  const concert = isSaturdayConcert(title, parsedDate)
+  if (concert) {
+    if (jubiloSongIds.length !== 2 || adoracionSongIds.length !== 1 || !offeringSongId) {
+      return { error: CONCERT_ERROR }
+    }
+  } else if (singleWorship) {
     if (jubiloSongIds.length > 0 || adoracionSongIds.length !== 1 || offeringSongId) {
       return { error: "Este evento lleva solo 1 canción de adoración, sin júbilo ni ofrenda" }
     }
@@ -81,7 +89,16 @@ export async function parseServiceBody(churchId: string, body: ServiceBody): Pro
     return { error: "La selección no coincide con los tipos de canción" }
   }
 
-  const ordered = [
+  if (concert && offeringCategory !== "jubilo") {
+    return { error: CONCERT_ERROR }
+  }
+
+  const ordered = concert ? [
+    { songId: jubiloSongIds[0], category: "jubilo" as const, isOffering: false },
+    { songId: offeringSongId as string, category: "jubilo" as const, isOffering: true },
+    { songId: adoracionSongIds[0], category: "adoracion" as const, isOffering: false },
+    { songId: jubiloSongIds[1], category: "jubilo" as const, isOffering: false }
+  ] : [
     ...jubiloSongIds.map(songId => ({ songId, category: "jubilo" as const, isOffering: false })),
     ...adoracionSongIds.map(songId => ({ songId, category: "adoracion" as const, isOffering: false })),
     ...(offeringSongId && offeringCategory ? [{ songId: offeringSongId, category: offeringCategory, isOffering: true }] : [])
@@ -91,8 +108,8 @@ export async function parseServiceBody(churchId: string, body: ServiceBody): Pro
     data: {
       title: title.trim(),
       eventDate: parsedDate,
-      prayerGuide: singleWorship ? null : optionalText(body.prayerGuide),
-      announcements: singleWorship ? null : optionalText(body.announcements),
+      prayerGuide: singleWorship || concert ? null : optionalText(body.prayerGuide),
+      announcements: singleWorship || concert ? null : optionalText(body.announcements),
       songs: ordered.map((song, index) => ({ ...song, position: index + 1 }))
     }
   }

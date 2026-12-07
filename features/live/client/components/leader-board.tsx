@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react"
 import { toGuideLines } from "@/features/live/closing-guide-lines"
 import type { ServiceWithSongs } from "@/features/services/types"
-import { BOARD_GROUP_LABELS, leaderBoardGroups, type BoardStatus, type LeaderScreen } from "../../leader-board"
+import { leaderBoardGroups, type BoardStatus, type LeaderScreen } from "../../leader-board"
 import { handleSideTap } from "../side-tap"
 import { GuideLines } from "./closing-guide"
 
@@ -11,6 +11,8 @@ type ServiceSong = ServiceWithSongs["songs"][number]
 
 type LeaderBoardProps = {
   songs: ServiceSong[]
+  // Concierto: el nombre de cada parte, en orden (cada alabanza va en su propio grupo)
+  concertParts?: string[]
   activeIndex: number
   // Primera pantalla: las alabanzas. Segunda: las peticiones. Tercera: los anuncios
   screen: LeaderScreen
@@ -34,9 +36,9 @@ const STATUS_LABELS: Partial<Record<BoardStatus, string>> = { current: "Ahora", 
 // o los anuncios. Siguiente y Anterior recorren el servicio en el mismo orden que la lista y
 // Proyectar; tocar una alabanza la pone en curso.
 export const LeaderBoard = ({
-  songs, activeIndex, screen, prayers, announcements, variant, sideTaps, onNavigate, onCenterTap, onSelectSong
+  songs, concertParts, activeIndex, screen, prayers, announcements, variant, sideTaps, onNavigate, onCenterTap, onSelectSong
 }: LeaderBoardProps) => {
-  const groups = leaderBoardGroups(songs, activeIndex)
+  const groups = leaderBoardGroups(songs, activeIndex, concertParts)
   const prayerLines = toGuideLines(prayers)
   const announcementLines = toGuideLines(announcements)
   const currentRef = useRef<HTMLButtonElement>(null)
@@ -54,10 +56,10 @@ export const LeaderBoard = ({
       {screen === "songs" ? (
         <div className="leader-board-sets">
           {groups.map(group => (
-            <div key={group.kind} className={`leader-board-group is-${group.kind}`}>
+            <div key={group.items[0].song.id} className={`leader-board-group is-${group.kind}`}>
               <h3 className="leader-board-heading">
-                {BOARD_GROUP_LABELS[group.kind]}
-                <span className="leader-board-count">{group.items.length}</span>
+                {group.label}
+                {!concertParts && <span className="leader-board-count">{group.items.length}</span>}
               </h3>
               <ol className="leader-board-songs">
                 {group.items.map(({ song, status }) => (

@@ -6,7 +6,8 @@ import { useState } from "react"
 import type { SongListItem } from "@/features/songs/types"
 import type { LaneKind } from "./song-lane"
 
-export type OrderItem = { song: SongListItem; kind: LaneKind }
+// badge: la parte que se marca junto a la alabanza ("Ofrenda", o en un concierto "Bienvenida"…)
+export type OrderItem = { song: SongListItem; kind: LaneKind; badge?: string }
 
 const LABELS: Record<LaneKind, string> = { jubilo: "júbilo", adoracion: "adoración", ofrenda: "ofrenda" }
 
@@ -23,14 +24,14 @@ export const ServiceOrderSummary = ({ items }: { items: OrderItem[] }) => {
 
   const list = (
     <ol className="order-summary-list">
-      {items.map(({ song, kind }, index) => (
+      {items.map(({ song, kind, badge }, index) => (
         // --i escalona la entrada de cada fila
         <li
           key={song.id} className={`order-summary-row is-${kind}`}
           style={{ "--i": index } as React.CSSProperties}>
           <span className="order-summary-position">{index + 1}</span>
           <span className="order-summary-name">{song.name}</span>
-          {kind === "ofrenda" && <span className="order-summary-badge">Ofrenda</span>}
+          {badge && <span className="order-summary-badge">{badge}</span>}
           <span className="order-summary-key">{song.key}</span>
         </li>
       ))}

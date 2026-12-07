@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { parseServiceBody, type ServiceBody } from "./service-input"
 
 // Las categorías de las alabanzas salen de la base: aquí se simulan. "b1" es del cancionero de otra iglesia.
-const CATEGORIES: Record<string, "jubilo" | "adoracion"> = { j1: "jubilo", j2: "jubilo", a1: "adoracion", a2: "adoracion", b1: "adoracion" }
-const CHURCH_OF: Record<string, string> = { j1: "iglesia-a", j2: "iglesia-a", a1: "iglesia-a", a2: "iglesia-a", b1: "iglesia-b" }
+const CATEGORIES: Record<string, "jubilo" | "adoracion"> = { j1: "jubilo", j2: "jubilo", j3: "jubilo", a1: "adoracion", a2: "adoracion", b1: "adoracion" }
+const CHURCH_OF: Record<string, string> = { j1: "iglesia-a", j2: "iglesia-a", j3: "iglesia-a", a1: "iglesia-a", a2: "iglesia-a", b1: "iglesia-b" }
 
 vi.mock("@/shared/server/prisma", () => ({
   prisma: {
@@ -80,5 +80,42 @@ describe("parseServiceBody", () => {
   it("no acepta alabanzas del cancionero de otra iglesia", async () => {
     const parsed = await parseServiceBody("iglesia-a", { ...SERVICE, adoracionSongIds: ["b1"] })
     expect(parsed.error).toBe("La selección no coincide con los tipos de canción")
+  })
+
+  describe("concierto de sábado", () => {
+    // Sábado 7 p. m., hora de la iglesia
+    const CONCERT: ServiceBody = {
+      title: "Concierto de alabanza",
+      eventDate: "2026-12-13T01:00:00Z",
+      jubiloSongIds: ["j1", "j3"],
+      adoracionSongIds: ["a1"],
+      offeringSongId: "j2",
+      prayerGuide: "Por la familia",
+      announcements: "Ayuno el lunes"
+    }
+
+    it("ordena bienvenida, ofrenda, llamado y despedida, sin peticiones ni anuncios", async () => {
+      const parsed = await parseServiceBody("iglesia-a", CONCERT)
+      if (!("data" in parsed) || !parsed.data) throw new Error(parsed.error)
+      expect(parsed.data.songs).toEqual([
+        { songId: "j1", category: "jubilo", isOffering: false, position: 1 },
+        { songId: "j2", category: "jubilo", isOffering: true, position: 2 },
+        { songId: "a1", category: "adoracion", isOffering: false, position: 3 },
+        { songId: "j3", category: "jubilo", isOffering: false, position: 4 }
+      ])
+      expect(parsed.data.prayerGuide).toBeNull()
+      expect(parsed.data.announcements).toBeNull()
+    })
+
+    it("pide las cuatro partes", async () => {
+      expect((await parseServiceBody("iglesia-a", { ...CONCERT, jubiloSongIds: ["j1"] })).error).toMatch(/concierto/)
+      expect((await parseServiceBody("iglesia-a", { ...CONCERT, offeringSongId: null })).error).toMatch(/concierto/)
+      expect((await parseServiceBody("iglesia-a", { ...CONCERT, adoracionSongIds: ["a1", "a2"] })).error).toMatch(/concierto/)
+    })
+
+    it("la ofrenda del concierto es de júbilo", async () => {
+      const parsed = await parseServiceBody("iglesia-a", { ...CONCERT, adoracionSongIds: ["a1"], offeringSongId: "a2" })
+      expect(parsed.error).toMatch(/concierto/)
+    })
   })
 })

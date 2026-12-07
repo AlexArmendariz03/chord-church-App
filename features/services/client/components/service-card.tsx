@@ -7,7 +7,7 @@ import "dayjs/locale/es"
 import { useState } from "react"
 import { useSession } from "@/features/auth/client/session-provider"
 import { formatServiceDate } from "@/shared/utils/dates"
-import { IN_PROGRESS_HOURS } from "@/features/services/service-rules"
+import { IN_PROGRESS_HOURS, songPartLabel } from "@/features/services/service-rules"
 import type { ServiceSummary } from "@/features/services/types"
 
 type ServiceCardProps = {
@@ -114,12 +114,14 @@ export const ServiceCard = ({ service, isNext = false, onOpen, openLabel = "Abri
 
       {expanded && songs.length > 0 && (
         <ol className="service-card-songs">
-          {songs.map(({ id, song, category, position, isOffering }) => {
+          {songs.map(({ id, song, category, position, isOffering }, index) => {
+            // "Ofrenda", o en un concierto "Bienvenida", "Llamado"…
+            const badge = songPartLabel(service, index, isOffering)
             const content = (
               <>
                 <span className="service-card-song-number">{position}</span>
                 <span className="service-card-song-name">{song.name}</span>
-                {isOffering && <span className="service-card-song-badge">Ofrenda</span>}
+                {badge && <span className="service-card-song-badge">{badge}</span>}
                 {can("seeKeys") && <span className="service-card-song-key">{song.key}</span>}
                 {onOpenSong && <RightOutlined className="service-card-song-chevron" />}
               </>
