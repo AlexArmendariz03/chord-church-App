@@ -12,7 +12,7 @@ export async function GET() {
   return handle(async () => NextResponse.json(await listChurches()), { failed: "Error al cargar las iglesias" })
 }
 
-// Una iglesia nueva empieza sin usuarios ni servicios, con el cancionero de las iglesias que lo comparten
+// Una iglesia nueva empieza vacía: sin usuarios, cancionero ni servicios
 export async function POST(req: Request) {
   if (!(await requirePermission("manageChurches"))) return forbidden(ONLY_MASTER)
 
