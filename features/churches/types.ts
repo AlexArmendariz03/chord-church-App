@@ -6,6 +6,15 @@ export type ChurchListItem = {
   users: number
   songs: number
   services: number
+  // Compartir su cancionero: sus alabanzas se copian a las demás iglesias
+  shareSongs: boolean
+}
+
+// Lo que responde encender o apagar "Compartir su cancionero"
+export type SongSharingResult = {
+  shareSongs: boolean
+  // Cuántas alabanzas se copiaron y a cuántas iglesias (0 al apagar)
+  copied: { songs: number; churches: number }
 }
 
 // La iglesia de la sesión, como la muestra el encabezado
