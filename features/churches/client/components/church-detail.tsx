@@ -10,6 +10,7 @@ import SongsList from "@/features/songs/client/components/songs-list"
 import { ChurchSongsScope } from "@/features/songs/client/songs-scope"
 import Users from "@/features/users/client/components/users"
 import { plural, RenameChurchModal, useChurch, useEnterChurch } from "./church-actions"
+import { SongSharingSwitch } from "./song-sharing-switch"
 
 const { Paragraph, Title } = Typography
 
@@ -76,6 +77,7 @@ export const ChurchDetail = ({ churchId, section }: { churchId: string; section:
               </Space>
             </div>
           )}
+          {church && <SongSharingSwitch church={church} onChanged={reload} />}
           <Tabs
             className="church-detail-tabs" activeKey={section}
             onChange={key => router.push(key === "usuarios" ? basePath : `${basePath}/${key}`)}

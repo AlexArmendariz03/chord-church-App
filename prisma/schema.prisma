@@ -36,6 +36,9 @@ model Church {
   createdAt     DateTime  @default(now())
   // Las peticiones de la iglesia: salen en el momento de oración de cada servicio que no traiga las suyas
   prayerGuide   String?
+  // Compartir su cancionero: encendido, sus alabanzas se copian a las demás iglesias y a las que se
+  // creen después. Cada copia es de la iglesia que la recibe y no cambia si la original cambia
+  shareSongs    Boolean   @default(false)
   users         User[]
   songs         Song[]
   services      Service[]
