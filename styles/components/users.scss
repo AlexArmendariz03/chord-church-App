@@ -139,6 +139,30 @@
   vertical-align: middle;
 }
 
+// "Compartir su cancionero" bajo el nombre de la iglesia: el switch y lo que hace
+.church-sharing {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  cursor: pointer;
+
+  .ant-switch {
+    flex: none;
+    margin-top: 2px;
+  }
+
+  > span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .church-sharing-hint {
+    font-size: 13px;
+  }
+}
+
 // Pestañas Usuarios y Alabanzas al pie del encabezado de la iglesia
 .church-detail-header .church-detail-tabs {
   margin-top: 12px;

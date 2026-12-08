@@ -13,13 +13,29 @@ const enabled = Boolean(PROJECT_ID) && process.env.NODE_ENV === "production"
 
 let started = false
 
-// En el layout raíz: graba desde el inicio de sesión
-export const ClarityScript = () => {
-  useEffect(() => {
-    if (!enabled || started || !PROJECT_ID) return
+// Carga Clarity una sola vez. Lo llaman los dos componentes porque los efectos de los hijos corren
+// antes que los del layout raíz: ClarityIdentify puede llegar primero y window.clarity aún no existiría.
+const ensureStarted = () => {
+  if (!enabled || !PROJECT_ID) return false
+  if (!started) {
     started = true
     Clarity.init(PROJECT_ID)
-  }, [])
+  }
+  return typeof window !== "undefined" && typeof window.clarity === "function"
+}
+
+// Clarity nunca debe tumbar la app: si algo falla (un bloqueador, el script sin cargar), se ignora
+const safely = (action: () => void) => {
+  try {
+    action()
+  } catch (error) {
+    console.warn("Clarity no disponible", error)
+  }
+}
+
+// En el layout raíz: graba desde el inicio de sesión
+export const ClarityScript = () => {
+  useEffect(() => safely(() => { ensureStarted() }), [])
   return null
 }
 
@@ -33,11 +49,20 @@ export const ClarityIdentify = () => {
   const churchName = church?.name
 
   useEffect(() => {
-    if (!enabled || !username || !churchId || !role) return
-    Clarity.identify(`${churchId}:${username}`, undefined, undefined, displayName)
-    Clarity.setTag("rol", ROLE_LABELS[role])
-    if (churchName) Clarity.setTag("iglesia", churchName)
+    if (!username || !churchId || !role) return
+    safely(() => {
+      if (!ensureStarted()) return
+      Clarity.identify(`${churchId}:${username}`, undefined, undefined, displayName)
+      Clarity.setTag("rol", ROLE_LABELS[role])
+      if (churchName) Clarity.setTag("iglesia", churchName)
+    })
   }, [username, churchId, role, churchName, displayName])
 
   return null
+}
+
+declare global {
+  interface Window {
+    clarity?: (...args: unknown[]) => void
+  }
 }

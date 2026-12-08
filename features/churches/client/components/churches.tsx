@@ -88,6 +88,7 @@ const Churches = () => {
                         </Text>
                       </span>
                       {isCurrent && <Tag color="blue">Actual</Tag>}
+                      {church.shareSongs && <Tag color="green">Comparte su cancionero</Tag>}
                     </Link>
                     <div className="users-row-actions">
                       <Link href={`/iglesias/${church.id}`}>
@@ -115,7 +116,8 @@ const Churches = () => {
         cancelText="Cancelar" confirmLoading={saving}
         onOk={() => createForm.submit()} destroyOnHidden>
         <Paragraph type="secondary">
-          Empieza vacía: sin usuarios, alabanzas ni servicios. Al crearla se abre su página para registrar a sus usuarios.
+          Empieza sin usuarios ni servicios, con las alabanzas de las iglesias que comparten su cancionero. Al crearla se
+          abre su página para registrar a sus usuarios.
         </Paragraph>
         {/* El modal monta el formulario al abrirse; preserve={false} lo deja vacío la siguiente vez */}
         <Form
