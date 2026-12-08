@@ -1,16 +1,15 @@
 import "server-only"
 import { prisma } from "@/shared/server/prisma"
 import type { ChurchListItem, CurrentChurch, ChurchPrayers } from "@/features/churches/types"
-import { copySharedSongsInto } from "./church-sharing"
 
 // Consultas de iglesias; solo las usa el master (permiso manageChurches), salvo findChurch,
 // que da el nombre de la iglesia de la sesión para el encabezado, y las peticiones de la iglesia
 
 const CHURCH_SELECT = { id: true, name: true } as const
 
-const SUMMARY_SELECT = { ...CHURCH_SELECT, createdAt: true, shareSongs: true, _count: { select: { users: true, songs: true, services: true } } } as const
+const SUMMARY_SELECT = { ...CHURCH_SELECT, createdAt: true, receiveSongs: true, _count: { select: { users: true, songs: true, services: true } } } as const
 
-type ChurchSummaryRow = { id: string; name: string; createdAt: Date; shareSongs: boolean; _count: { users: number; songs: number; services: number } }
+type ChurchSummaryRow = { id: string; name: string; createdAt: Date; receiveSongs: boolean; _count: { users: number; songs: number; services: number } }
 
 const toListItem = ({ _count, createdAt, ...church }: ChurchSummaryRow): ChurchListItem =>
   ({ ...church, ..._count, createdAt: createdAt.toISOString() })
@@ -37,12 +36,7 @@ export const findChurchSafely = async (id: string) => {
   }
 }
 
-// Una iglesia nueva recibe el cancionero de las que lo comparten (church-sharing.ts)
-export const createChurch = async (name: string) => {
-  const church = await prisma.church.create({ data: { name }, select: CHURCH_SELECT })
-  await copySharedSongsInto(church.id)
-  return church
-}
+export const createChurch = (name: string) => prisma.church.create({ data: { name }, select: CHURCH_SELECT })
 
 export const renameChurch = (id: string, name: string) =>
   prisma.church.update({ where: { id }, data: { name }, select: CHURCH_SELECT })

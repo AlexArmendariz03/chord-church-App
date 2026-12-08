@@ -1,5 +1,9 @@
-// Compartir el cancionero de una iglesia con las demás: se copian sus alabanzas, sin repetir las
-// que la otra iglesia ya tiene con el mismo nombre (sin importar acentos, mayúsculas ni espacios).
+// Recibir el cancionero de El Palomar: se copian sus alabanzas a la iglesia que lo pide, sin repetir
+// las que ya tiene con el mismo nombre (sin importar acentos, mayúsculas ni espacios).
+
+// El Palomar es la iglesia master: la fuente del cancionero que reciben las demás
+export const MASTER_CHURCH_ID = "el-palomar"
+export const MASTER_CHURCH_NAME = "El Palomar"
 
 export const songNameKey = (name: string) =>
   name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim()
