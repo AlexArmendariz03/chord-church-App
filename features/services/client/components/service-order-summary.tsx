@@ -1,6 +1,5 @@
 "use client"
 
-import { UpOutlined } from "@ant-design/icons"
 import { Popover } from "antd"
 import { useState } from "react"
 import type { SongListItem } from "@/features/songs/types"
@@ -10,25 +9,25 @@ import type { LaneKind } from "./song-lane"
 export type OrderItem = { song: SongListItem; kind: LaneKind; badge?: string }
 
 const LABELS: Record<LaneKind, string> = { jubilo: "júbilo", adoracion: "adoración", ofrenda: "ofrenda" }
+const AND_LIST = new Intl.ListFormat("es", { type: "conjunction" })
 
-// Pie del formulario: la barra de colores de las tarjetas de servicio con el total, y "Ver orden"
-// abre la lista completa numerada para revisarla sin subir por el formulario
+// Pie del formulario: cuántas alabanzas lleva el servicio, y "Ver orden" abre la lista completa
+// numerada para revisarla sin subir por el formulario
 export const ServiceOrderSummary = ({ items }: { items: OrderItem[] }) => {
-  // Abierto, la flecha de "Ver orden" apunta hacia abajo
+  // Si la lista de "Ver orden" está abierta
   const [isOpen, setIsOpen] = useState(false)
   if (!items.length) return <span className="order-summary is-empty">Agrega alabanzas para ver el orden</span>
 
-  const counts = (["jubilo", "adoracion", "ofrenda"] as const)
+  // "2 de júbilo, 1 de adoración y la ofrenda"
+  const parts = (["jubilo", "adoracion", "ofrenda"] as const)
     .map(kind => ({ kind, count: items.filter(item => item.kind === kind).length }))
     .filter(({ count }) => count > 0)
+    .map(({ kind, count }) => (kind === "ofrenda" ? "la ofrenda" : `${count} de ${LABELS[kind]}`))
 
   const list = (
     <ol className="order-summary-list">
       {items.map(({ song, kind, badge }, index) => (
-        // --i escalona la entrada de cada fila
-        <li
-          key={song.id} className={`order-summary-row is-${kind}`}
-          style={{ "--i": index } as React.CSSProperties}>
+        <li key={song.id} className={`order-summary-row is-${kind}`}>
           <span className="order-summary-position">{index + 1}</span>
           <span className="order-summary-name">{song.name}</span>
           {badge && <span className="order-summary-badge">{badge}</span>}
@@ -39,30 +38,17 @@ export const ServiceOrderSummary = ({ items }: { items: OrderItem[] }) => {
   )
 
   return (
-    <Popover
-      content={list} title="Orden del servicio"
-      trigger="click" placement="topLeft"
-      open={isOpen} onOpenChange={setIsOpen}
-      classNames={{ root: "order-summary-popover" }}>
-      <button
-        type="button" className={`order-summary ${isOpen ? "is-open" : ""}`}
-        aria-label="Ver el orden del servicio">
-        <span className="order-summary-top">
-          {/* Con key, el total vuelve a hacer su animación cada vez que cambia */}
-          <strong key={items.length} className="order-summary-total">{items.length} {items.length === 1 ? "alabanza" : "alabanzas"}</strong>
-          <span className="order-summary-link">Ver orden <UpOutlined /></span>
-        </span>
-        <span className="order-summary-bar">
-          {counts.map(({ kind, count }) => <span
-            key={kind} className={`is-${kind}`}
-            style={{ flexGrow: count }} />)}
-        </span>
-        <span className="order-summary-counts">
-          {counts.map(({ kind, count }) => (
-            <span key={kind} className={`is-${kind}`}>{kind === "ofrenda" ? "Ofrenda" : `${count} ${LABELS[kind]}`}</span>
-          ))}
-        </span>
-      </button>
-    </Popover>
+    <span className="order-summary">
+      {items.length} {items.length === 1 ? "alabanza" : "alabanzas"}: {AND_LIST.format(parts)} ·{" "}
+      <Popover
+        content={list} title="Orden del servicio"
+        trigger="click" placement="topLeft"
+        open={isOpen} onOpenChange={setIsOpen}
+        classNames={{ root: "order-summary-popover" }}>
+        <button
+          type="button" className="service-form-link"
+          aria-expanded={isOpen}>Ver orden</button>
+      </Popover>
+    </span>
   )
 }
