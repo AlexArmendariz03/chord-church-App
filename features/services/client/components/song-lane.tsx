@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowDownOutlined, ArrowUpOutlined, CloseOutlined, ExclamationCircleOutlined, PlusOutlined } from "@ant-design/icons"
+import { ArrowDownOutlined, ArrowUpOutlined, CloseOutlined } from "@ant-design/icons"
 import { Button, Select, Tooltip } from "antd"
 import { useMemo, useState } from "react"
 import type { SongListItem } from "@/features/songs/types"
@@ -60,9 +60,8 @@ export const SongLane = ({
   return (
     <section className={`song-lane is-${kind}`}>
       <header className="song-lane-header">
-        <span className="song-lane-dot" />
         <span className="song-lane-title">{title}</span>
-        <span className="song-lane-count">{maxCount === 1 ? (value.length ? "1 de 1" : optional ? "Opcional" : "0 de 1") : value.length}</span>
+        <span className="song-lane-count">{maxCount === 1 ? (value.length ? "1 de 1" : optional ? "opcional" : "0 de 1") : value.length}</span>
       </header>
 
       {value.length > 0 ? (
@@ -79,7 +78,7 @@ export const SongLane = ({
                   {isRepeated && (
                     <Tooltip title={`Ya se usó en ${monthName}: ${DATE_LIST.format(dates)}`}>
                       <span className="song-lane-repeat">
-                        <ExclamationCircleOutlined /> {dates.length} veces este mes
+                        ya se usó {dates.length} veces este mes
                       </span>
                     </Tooltip>
                   )}
@@ -121,7 +120,6 @@ export const SongLane = ({
         <Select
           className="song-lane-add" showSearch
           value={null} placeholder={placeholder}
-          prefix={<PlusOutlined />}
           optionFilterProp="label" options={options}
           notFoundContent="Ninguna alabanza con ese nombre"
           optionRender={({ data }) => (

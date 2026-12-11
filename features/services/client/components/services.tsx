@@ -1,14 +1,16 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { PlusOutlined } from "@ant-design/icons"
 import { App, Button, Card, Drawer, Empty, Form, Grid, Space, Tabs, Typography } from "antd"
+import dayjs from "dayjs"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useSession } from "@/features/auth/client/session-provider"
 import { songsApi } from "@/features/songs/client/songs-api"
 import { errorMessage } from "@/shared/client/api"
 import { useConfirmDelete } from "@/shared/client/use-confirm-delete"
 import type { ChurchPrayers } from "@/features/churches/types"
+import { commonTimes } from "@/features/services/date-time-choices"
 import type { ServiceSummary } from "@/features/services/types"
 import type { SongListItem } from "@/features/songs/types"
 import { servicesApi, type ServiceInput } from "../services-api"
@@ -108,6 +110,8 @@ const Services = () => {
   }, [form])
 
   const startCreate = () => {
+    // Los anteriores dan las horas que más usa la iglesia para la fecha y hora
+    if (pastServices === null && !loadingPast) loadPast()
     setEditingServiceId(null)
     form.resetFields()
     setFormOpen(true)
@@ -175,12 +179,18 @@ const Services = () => {
 
   // Los nombres que ya se han usado, para sugerirlos al escribir uno
   const titleSuggestions = [...services, ...(pastServices ?? [])].map(service => service.title)
+  // Las horas que más usa la iglesia, para elegirlas de un toque
+  const usualTimes = useMemo(
+    () => commonTimes([...services, ...(pastServices ?? [])].map(service => dayjs(service.eventDate).format("HH:mm"))),
+    [services, pastServices]
+  )
 
   const serviceForm = (
     <ServiceForm
       form={form} songs={songs}
       editingServiceId={editingServiceId} saving={saving}
       onSubmit={saveService} titleSuggestions={titleSuggestions}
+      usualTimes={usualTimes}
       onCancel={requestClose} churchPrayers={churchPrayers.prayerGuide}
       onSaveChurchPrayers={saveChurchPrayers} />
   )
