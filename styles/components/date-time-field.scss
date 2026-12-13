@@ -1,0 +1,230 @@
+// Fecha y hora del servicio con botones grandes, fáciles de tocar en tablet y teléfono
+.date-time-field {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.date-time-part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  // Más específico que el estilo de antd para legend (gris, más grande y con línea abajo)
+  .date-time-field & legend {
+    width: auto;
+    margin-bottom: 8px;
+    padding: 0;
+    border: 0;
+    line-height: 1.5;
+    color: var(--app-ink);
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+// Los próximos 7 días; en el teléfono la tira se desliza hacia los lados
+.date-time-days {
+  display: flex;
+  gap: 6px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.date-time-day,
+.date-time-chip,
+.month-grid-day,
+.date-time-nav {
+  border: 1px solid var(--ant-color-border, var(--app-border));
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--app-accent-fill);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent-fill);
+    outline-offset: 2px;
+  }
+
+  &.is-selected {
+    border-color: var(--app-accent-fill);
+    background: var(--app-accent-fill);
+    color: #fff;
+  }
+}
+
+.date-time-day {
+  display: flex;
+  flex: 1 0 58px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  padding: 0 4px;
+}
+
+.date-time-day-name {
+  color: var(--app-text-muted);
+  font-size: 12px;
+
+  .is-selected & {
+    color: rgba(255, 255, 255, 0.85);
+  }
+}
+
+.date-time-day-number {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.date-time-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.date-time-chip {
+  min-width: 48px;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+
+  &.is-more {
+    border-style: dashed;
+    color: var(--app-accent);
+  }
+}
+
+.date-time-more {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.date-time-summary {
+  margin: 0;
+  color: var(--app-ink);
+  font-weight: 500;
+}
+
+// "Otra fecha": el mes con días grandes
+.month-grid,
+.time-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface-muted);
+}
+
+.month-grid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.month-grid-title {
+  color: var(--app-ink);
+  font-weight: 600;
+}
+
+.date-time-nav {
+  width: 44px;
+  height: 44px;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.month-grid-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.month-grid-weekday {
+  color: var(--app-text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.month-grid-day {
+  height: 44px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 15px;
+
+  &.is-today:not(.is-selected) {
+    border-color: var(--app-accent-fill);
+    color: var(--app-accent);
+    font-weight: 600;
+  }
+
+  &:disabled {
+    color: var(--app-text-faint);
+    cursor: not-allowed;
+  }
+}
+
+// "Otra hora": hora, minutos y a. m. / p. m. en botones
+.time-grid-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.time-grid-label {
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+
+.time-grid-options {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+
+  .date-time-chip {
+    padding: 0;
+  }
+}
+
+.time-grid-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.time-grid-period {
+  display: flex;
+  gap: 6px;
+}
+
+.time-grid-value {
+  flex: 1;
+  color: var(--app-ink);
+  font-size: 17px;
+  text-align: right;
+}

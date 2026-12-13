@@ -1,7 +1,6 @@
 "use client"
 
-import { EditOutlined, PushpinOutlined } from "@ant-design/icons"
-import { Alert, AutoComplete, Button, Col, Form, Input, Modal, Row, type FormInstance } from "antd"
+import { AutoComplete, Button, Col, Form, Input, Modal, Popover, Row, type FormInstance } from "antd"
 import "dayjs/locale/es"
 import { useMemo, useState } from "react"
 import type { ChurchPrayers } from "@/features/churches/types"
@@ -20,8 +19,15 @@ export { formValuesOf, songFields, type ServiceFormValues } from "./service-form
 
 const PRAYER_PLACEHOLDER = "Vacío: se usan las peticiones de la iglesia.\nEscribe aquí solo si este servicio lleva otra oración."
 const CHURCH_PRAYERS_PLACEHOLDER = "Vamos a orar…\n1) Por esta iglesia\n- Nuestros nuevos conversos\n2) Por nuestro pastor\n“Si tiene una petición, levante la mano”"
-const GUIDE_HINT = "Opcional. Un punto por línea (se numeran solos); \"-\" al inicio lo vuelve sub-punto, " +
-  "una línea que termina en \":\" o \"…\" es título y una frase entre comillas queda como nota."
+// Cómo se escribe la guía: se muestra al tocar "¿Cómo se escribe?"
+const GUIDE_FORMAT = (
+  <ul className="service-form-format">
+    <li>Un punto por línea; se numeran solos.</li>
+    <li>&quot;-&quot; al inicio lo vuelve sub-punto.</li>
+    <li>Una línea que termina en &quot;:&quot; o &quot;…&quot; es un título.</li>
+    <li>Una frase entre comillas queda como nota.</li>
+  </ul>
+)
 const ANNOUNCEMENTS_PLACEHOLDER = "Dar los anuncios del día de mañana:\nSeminarios a las 9:00 a. m."
 
 type ServiceFormProps = {
@@ -35,21 +41,22 @@ type ServiceFormProps = {
   onCancel?: () => void
   // Nombres de otros servicios, para sugerirlos al escribir
   titleSuggestions?: string[]
+  // Las horas que más usa la iglesia ("HH:mm"), para elegirlas de un toque
+  usualTimes?: string[]
   // Las peticiones de la iglesia: salen en el momento de oración si el servicio no trae las suyas
   churchPrayers?: string | null
   onSaveChurchPrayers?: (prayers: ChurchPrayers) => Promise<boolean>
 }
 
-// Cada parte del formulario con su número: 1 Evento, 2 Orden de alabanzas, 3 Guía
-const Step = ({ number, title, hint, children }: { number: number; title: string; hint?: string; children: React.ReactNode }) => (
+// Cada parte del formulario: Evento, Orden de alabanzas y Guía, con su título y una ayuda corta
+const Step = ({ title, hint, children }: { title?: string; hint?: React.ReactNode; children: React.ReactNode }) => (
   <section className="service-form-step">
-    <header className="service-form-step-header">
-      <span className="service-form-step-number">{number}</span>
-      <div>
-        <h4 className="service-form-step-title">{title}</h4>
+    {title && (
+      <header className="service-form-step-header">
+        <h3 className="service-form-step-title">{title}</h3>
         {hint && <p className="service-form-step-hint">{hint}</p>}
-      </div>
-    </header>
+      </header>
+    )}
     {children}
   </section>
 )
@@ -58,7 +65,9 @@ const Step = ({ number, title, hint, children }: { number: number; title: string
 const asList = (value?: string | null) => ({ value: value ? [value] : [] })
 const firstOf = (value?: string[]) => value?.[0]
 
-export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, onCancel, titleSuggestions = [], churchPrayers, onSaveChurchPrayers }: ServiceFormProps) => {
+export const ServiceForm = ({
+  form, songs, editingServiceId, saving, onSubmit, onCancel, titleSuggestions = [], usualTimes, churchPrayers, onSaveChurchPrayers
+}: ServiceFormProps) => {
   const jubiloSongs = useMemo(() => songs.filter(song => song.category === "jubilo"), [songs])
   const adoracionSongs = useMemo(() => songs.filter(song => song.category === "adoracion"), [songs])
   const pickedJubilo = Form.useWatch("jubiloSongIds", form) ?? []
@@ -123,39 +132,31 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
       form={form} layout="vertical"
       requiredMark={false} className="service-form"
       onFinish={values => onSubmit(toServiceInput(values))}>
-      <Step number={1} title="Evento">
-        <Row gutter={16}>
-          <Col xs={24} md={12}>
-            <Form.Item
-              name="title" label="Nombre del servicio"
-              rules={[{ required: true, message: "Escribe el nombre" }]}>
-              <AutoComplete options={titleOptions}>
-                <Input placeholder="Ej. Servicio domingo" />
-              </AutoComplete>
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item
-              name="eventDate" label="Fecha y hora"
-              rules={[{ required: true, message: "Elige la fecha y la hora" }]}>
-              <DateTimeField />
-            </Form.Item>
-          </Col>
-        </Row>
+      <Step>
+        <Form.Item
+          name="title" label="Nombre del servicio"
+          rules={[{ required: true, message: "Escribe el nombre" }]}>
+          <AutoComplete options={titleOptions}>
+            <Input placeholder="Ej. Servicio domingo" />
+          </AutoComplete>
+        </Form.Item>
+        <Form.Item name="eventDate" rules={[{ required: true, message: "Elige la fecha y la hora" }]}>
+          <DateTimeField times={usualTimes} />
+        </Form.Item>
         {singleWorship && (
-          <Alert
-            type="info" showIcon
-            title="Estudios, seminarios y la reunión de las 9:45 llevan solo 1 alabanza de adoración, sin júbilo, ofrenda ni guía." />
+          <p className="service-form-note">
+            Estudios, seminarios y la reunión de las 9:45 llevan solo 1 alabanza de adoración, sin júbilo, ofrenda ni guía.
+          </p>
         )}
         {concert && (
-          <Alert
-            type="info" showIcon
-            title="Concierto de sábado: bienvenida (júbilo), ofrenda (júbilo), llamado (adoración) y despedida (júbilo), sin peticiones ni anuncios." />
+          <p className="service-form-note">
+            Concierto de sábado: bienvenida (júbilo), ofrenda (júbilo), llamado (adoración) y despedida (júbilo), sin peticiones ni anuncios.
+          </p>
         )}
       </Step>
 
       <Step
-        number={2} title="Orden de alabanzas"
+        title="Orden de alabanzas"
         hint="Se tocan en este orden. Usa las flechas para cambiarlo.">
         {concert ? (
           <ConcertLanes
@@ -170,7 +171,7 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
               <SongLane
                 kind="jubilo" title="Júbilo"
                 songs={jubiloSongs} excludeIds={pickedOffering ? [pickedOffering] : []}
-                firstPosition={1} placeholder="Agregar de júbilo"
+                firstPosition={1} placeholder="Agregar alabanza de júbilo…"
                 emptyText="Todavía no hay alabanzas de júbilo" {...laneProps} />
             </Form.Item>
           )}
@@ -184,7 +185,7 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
                 kind="adoracion" title="Adoración"
                 songs={adoracionSongs} excludeIds={pickedOffering ? [pickedOffering] : []}
                 firstPosition={jubiloCount + 1}
-                maxCount={singleWorship ? 1 : undefined} placeholder="Agregar de adoración"
+                maxCount={singleWorship ? 1 : undefined} placeholder="Agregar alabanza de adoración…"
                 emptyText="Todavía no hay alabanzas de adoración" {...laneProps} />
             </Form.Item>
             {!singleWorship && (
@@ -195,7 +196,7 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
                 kind="ofrenda" title="Ofrenda"
                 songs={songs} excludeIds={[...pickedJubilo, ...pickedAdoracion]}
                 firstPosition={jubiloCount + adoracionCount + 1} maxCount={1}
-                placeholder="Elegir una alabanza" emptyText="Se toca después de la adoración, mientras se recoge la ofrenda"
+                placeholder="Elegir la alabanza de la ofrenda…" emptyText="Se toca después de la adoración, mientras se recoge la ofrenda"
                 optional {...laneProps} />
             </Form.Item>
           )}
@@ -205,8 +206,17 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
 
       {!singleWorship && !concert && (
         <Step
-          number={3} title="Guía para el dirigente"
-          hint={GUIDE_HINT}>
+          title="Guía para el dirigente"
+          hint={(
+            <>
+              Opcional. Un punto por línea.{" "}
+              <Popover
+                content={GUIDE_FORMAT} title="Cómo se escribe la guía"
+                trigger="click">
+                <button type="button" className="service-form-link">¿Cómo se escribe?</button>
+              </Popover>
+            </>
+          )}>
           <Row gutter={16}>
             <Col xs={24} md={12}>
               <Form.Item name="prayerGuide" label="Oración de este servicio">
@@ -220,23 +230,18 @@ export const ServiceForm = ({ form, songs, editingServiceId, saving, onSubmit, o
             </Col>
           </Row>
           {onSaveChurchPrayers && (
-            <div className="service-form-template">
-              <div className="service-form-template-text">
-                <span className="service-form-template-title"><PushpinOutlined /> Peticiones de la iglesia</span>
-                <span className="service-form-template-note">
-                  {!prayerCount
-                    ? "Todavía no hay peticiones. Agrégalas una vez y saldrán en el momento de oración de cada servicio."
-                    : ownPrayer
-                      ? `Este servicio usa su propia oración en lugar de las ${prayerCount} peticiones de la iglesia.`
-                      : `Este servicio usa las ${prayerCount} peticiones de la iglesia en el momento de oración.`}
-                </span>
-              </div>
-              <Button
-                size="small" icon={<EditOutlined />}
+            <p className="service-form-prayers">
+              {!prayerCount
+                ? "Todavía no hay peticiones de la iglesia. Agrégalas una vez y saldrán en el momento de oración de cada servicio."
+                : ownPrayer
+                  ? `Este servicio usa su propia oración en lugar de las ${prayerCount} peticiones de la iglesia.`
+                  : `Este servicio usa las ${prayerCount} peticiones de la iglesia en el momento de oración.`}{" "}
+              <button
+                type="button" className="service-form-link"
                 onClick={() => setPrayersDraft(churchPrayers ?? "")}>
-                {prayerCount ? "Ver y editar" : "Agregar peticiones"}
-              </Button>
-            </div>
+                {prayerCount ? "Ver y editar peticiones" : "Agregar peticiones"}
+              </button>
+            </p>
           )}
           <Modal
             open={prayersDraft !== null} title="Peticiones de la iglesia"
